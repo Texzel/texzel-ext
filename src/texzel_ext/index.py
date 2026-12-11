@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from importlib import resources
 
@@ -15,6 +16,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from . import manifest as mf, risk, signing
+from .revokedlist import DEFAULT_EXPIRY_DAYS, MAX_EXPIRY_DAYS, RevokedError, RevokedExpired, RevokedOldFormat, RevokedTooLong, read_revoked  # noqa: F401
 
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
@@ -89,7 +91,7 @@ def pin_key(doc: dict, previous: dict | None) -> mf.Problem | None:
     return None
 
 
-def verify_artifact(data: bytes, entry: dict, doc: dict, signature_text: str, texzel_public: str | None = None) -> str:
+def verify_artifact(data: bytes, entry: dict, doc: dict, signature_text: str, texzel_public: str | list[str] | None = None) -> str:
     """M5: the SHA-256 and the signature of a package, against the index file. Verified versions are signed by the Texzel key, Community versions by the pinned key."""
     from .package import sha256_bytes
     if sha256_bytes(data) != entry["sha256"]:
@@ -104,10 +106,27 @@ def verify_artifact(data: bytes, entry: dict, doc: dict, signature_text: str, te
     return comment
 
 
-def parse_revoked(text: str, signature_text: str, texzel_public: str) -> list[dict]:
-    """M4: the revocation list, checked against the Texzel key before anyone reads it."""
+def parse_revoked(text: str, signature_text: str, texzel_public: str | list[str], *, now: datetime | None = None, min_version: int = 0) -> list[dict]:
+    """M4: the revocation list of the plain index path, checked against the Texzel key (or the keys, while one is rotated) before anyone reads it.
+
+    The list is a signed YAML file with `version` (a whole number that grows with each new list), `expires` (a UTC date and time, required here) and `revoked` (the entries).
+    Raises `signing.SignatureError` for a bad signature, `RevokedOldFormat` for a list with no `version` or `expires`, `RevokedTooLong` for an `expires` more than
+    90 days after the list was signed, `RevokedExpired` for a list that has run out, and `RevokedError` for a `version` below `min_version`
+    (the newest the caller has seen: a list must never go back). The list that comes through the signed update list is read by `tufkeys.fetch_revoked`."""
     signing.verify_file(text.encode(), signature_text, texzel_public)
-    return list((yaml.safe_load(text) or {}).get("revoked") or [])
+    return read_revoked(text, now=now, min_version=min_version, expires_required=True)
+
+
+def new_revoked(entries: list[dict], *, version: int, now: datetime, days: int | None = DEFAULT_EXPIRY_DAYS) -> str:
+    """The text of a revocation list that is valid for `days` from `now` (1 to 90). Write it to `revoked.yaml` and sign it with `signing.sign_file`.
+    `days=None` leaves out `expires`: only for a list that goes into the signed update list, where TUF supplies the freshness."""
+    now = now.astimezone(timezone.utc).replace(microsecond=0)
+    doc: dict = {"version": version, "signed": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if days is not None:
+        if not 1 <= days <= MAX_EXPIRY_DAYS:
+            raise ValueError(f"A revocation list is valid for 1 to {MAX_EXPIRY_DAYS} days, not {days}.")
+        doc["expires"] = (now + timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return yaml.safe_dump({**doc, "revoked": entries}, sort_keys=False)
 
 
 def revoked_hit(revoked: list[dict], ext_id: str, sha256: str) -> dict | None:

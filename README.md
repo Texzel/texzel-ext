@@ -21,7 +21,7 @@ texzel-ext writes a working extension project for you and checks your code again
 Python 3.12 or 3.13. The package declares `requires-python = ">=3.12,<3.14"`, so pip refuses Python 3.14. Install from the GitHub release tags, because neither package is on PyPI yet. texzel-ext needs texzel-proto (the device protocol), so name both:
 
 ```
-pip install "texzel-proto @ git+https://github.com/Texzel/texzel-proto.git@v1.0.1" "texzel-ext @ git+https://github.com/Texzel/texzel-ext.git@v0.2.1"
+pip install "texzel-proto @ git+https://github.com/Texzel/texzel-proto.git@v1.0.1" "texzel-ext @ git+https://github.com/Texzel/texzel-ext.git@v0.3.0"
 ```
 
 Make a task connector, test it and package it:
@@ -238,7 +238,7 @@ sequenceDiagram
 A signature shows only that the holder of a key signed the package. The server decides which keys count:
 
 * For a community version in the extension index, the key is the one in the extension's index file, pinned at its first version. A later version signed with another key fails the index check until a maintainer reviews the change.
-* A Verified version (one that passed a review) is signed with the Texzel key. The same key must sign the index's `revoked.yaml` list.
+* A Verified version (one that passed a review) is signed with the Texzel key. The same key must sign the index's `revoked.yaml` list. A server takes this key from Texzel's signed update list (see [The Texzel key in the signed update list](#the-texzel-key-in-the-signed-update-list)), so a rotated key needs no new server release.
 * `texzel ext keygen` makes your key pair, and `texzel ext publish` puts your public key in your index file.
 * For `texzel ext install` the SDK only sends the file. The owner then confirms it in the server's settings.
 
@@ -341,9 +341,53 @@ To submit a version:
    * the key differs from the one pinned at the first version;
    * the package is missing, or its SHA-256 or signature does not match;
    * the manifest in the package differs from the index entry, fails `validate`, or has another risk level or permission list;
-   * an `extreme` version lacks a public source, a full commit or an open source licence, or uses `credentials` or hooks without being Verified.
+   * an `extreme` version lacks a public source, a full commit or an open source licence, or uses `credentials` or hooks without being Verified;
+   * `revoked.yaml` is not signed by the Texzel key, has expired (`revoked_expired`), or is in the old format (`revoked_format`).
 
-`index-check` takes these options. `--path` is the checkout of the index. `--artifacts` is the folder with each package and its `.minisig` file. `--account` is the account of the pull request. `--texzel-key` is the Texzel public key (the base64 line, or the `.pub` file), which checks Verified versions and `revoked.yaml`. The optional `--base` is a checkout of the index before the pull request, to pin each author's key. `--maintainers` lists the accounts that may use an id with no dots (a one word id, which is reserved for Texzel's own extensions, unlike a reversed name such as `io.github.alice.demo`), and `--only` limits the check to some ids.
+`index-check` takes these options. `--path` is the checkout of the index. `--artifacts` is the folder with each package and its `.minisig` file. `--account` is the account of the pull request. `--texzel-key` is the Texzel public key (the base64 line, or the `.pub` file), which checks Verified versions and `revoked.yaml`. Give it twice while the key is rotated. The optional `--base` is a checkout of the index before the pull request, to pin each author's key. `--maintainers` lists the accounts that may use an id with no dots (a one word id, which is reserved for Texzel's own extensions, unlike a reversed name such as `io.github.alice.demo`), and `--only` limits the check to some ids.
+
+### The revocation list
+
+The official list reaches a Texzel server in one of two ways. Both are covered by the Texzel extension key, and both refuse a list that a mirror holds back.
+
+**1. Inside Texzel's signed update list (the official list).** `ext/revoked.yaml` is a target file of the delegated role `extensions-verified`. Nobody and no extra job signs it again. The nightly refresh of the update list (the online timestamp and snapshot) gives it its freshness, so a frozen or replayed list is refused by `tuf.ngclient`. Adding a revocation still needs the Texzel extension key, because the role metadata that lists the file's hash is signed with it.
+
+`tufkeys.fetch_revoked(mirrors, root, cache)` reads it. It returns a `RevokedStatus` and **never raises** for a fault of the network, the update list or the file, so a caller cannot stop an installed extension by mistake.
+
+* `fresh` is True only when a mirror gave a complete valid chain from the shipped root and the list passed the checks below. `entries` are the revoked versions, `confirmed_at` is when the list was last confirmed, and `version` is the list's version.
+* When the check fails (the timestamp or snapshot ran out, an older snapshot was replayed, no mirror answers, the list went back to an older `version`, the file is bad) the status is stale: `fresh` is False, `reason` says why in plain words, and `entries` is the last list that was confirmed in `cache`. A revoked version stays revoked, and installed extensions keep running. Only a new install or update waits for a fresh list, and the Extensions page shows `status.notice()` ("Could not confirm the latest list for 12 days. ...").
+* `known` is False when no list was ever confirmed on this install. Then an empty `entries` means that nothing is known, not that nothing is revoked, and a new install should wait.
+* The list's own `expires` is optional on this path, because the TUF chain supplies the freshness. When it is there it is still obeyed (a list past its `expires` is stale) and capped at 90 days.
+
+**2. The plain index path.** An index checkout holds `revoked.yaml` and a minisign signature `revoked.yaml.minisig`. `index.parse_revoked` and `texzel ext index-check` verify it. Here `expires` is required, because nothing else proves the list is current.
+
+```yaml
+version: 7
+signed: 2026-12-11T12:00:00Z
+expires: 2027-01-10T12:00:00Z
+revoked:
+  - id: io.github.mallory.notes
+    version: 0.4.1
+    sha256: 9999999999999999999999999999999999999999999999999999999999999999
+    reason: Sends transcripts to a host it does not declare.
+    at: 2026-12-05
+```
+
+* `version` is a whole number that grows with each list. A caller that passes `min_version` to `index.parse_revoked` refuses a list that goes back. `fetch_revoked` does this itself from its cache.
+* `expires` is a UTC date and time (a date alone is refused). `index.new_revoked(entries, version=7, now=now, days=30)` writes the file (`days=None` leaves `expires` out, for the signed update list), and `signing.sign_file` signs it. The dates are inside the signed text, so they cannot be changed.
+* **Cap of 90 days.** An `expires` more than 90 days after the signing time is refused with `RevokedTooLong`. The signing time is the `signed` field (`new_revoked` writes it). A list with no `signed` field is measured against the time of the check. The default is 30 days, and `new_revoked` refuses `days` above 90.
+* An expired list on the index path is an error that the server shows on the Extensions page ("The list of revoked extensions ran out on ... Extension versions are not checked against it until a maintainer signs a fresh list."). It is never read as an empty list, and never used past its date. `index.parse_revoked` raises `RevokedExpired`, and `texzel ext index-check` reports `revoked_expired`.
+* A list in the old format (only `revoked:`, no `version`) is refused with `RevokedOldFormat`, and the check reports `revoked_format`. On the index path a list with no `expires` is refused the same way. There is no fallback on purpose: a list that never expires is the one that a mirror can freeze. To migrate, make the list again with `index.new_revoked` from the same entries and sign it.
+
+### The Texzel key in the signed update list
+
+Texzel's signed update list is a TUF repository. Its `targets.json` delegates one role, `extensions-verified`, whose keys are the minisign keys that sign Verified versions and `revoked.yaml`. Each key is an Ed25519 TUF key with one extra field, `minisign_id`, the 16 character key id that `texzel ext keygen` prints. The role has a threshold of 1.
+
+* `tufkeys.keys_from_targets(targets_json)` returns the keys of the role as minisign public keys. Use it on a `targets.json` that the TUF client has already checked.
+* `tufkeys.fetch_keys(mirrors, root, cache)` does the check itself with `tuf.ngclient`: the shipped `root` is the start of trust, the mirrors are tried in order, a list that is expired, signed by the wrong key or older than the one in `cache` is refused with `TufKeysError`, and the keys come back.
+* `index.parse_revoked`, `index.verify_artifact` and `texzel ext index-check` take one key or a list of keys. While a key is rotated the role lists both, and the key whose id is in the signature is used.
+* To rotate the key, list the new key in a new `targets.json` (and drop the old one when it is no longer needed). If the targets key itself is lost, root replaces it first. Servers learn the new key from the list at their next check.
+* `texzel-release delegate-extensions` writes this delegation, and `texzel-release revoke-list` publishes `ext/revoked.yaml` under it (see the texzel-updates README).
 
 ### Using mcp with a coding assistant
 

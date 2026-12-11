@@ -153,6 +153,11 @@ def public_key_text(public_path_or_text: str | Path) -> tuple[bytes, bytes]:
     return raw[2:10], raw[10:]
 
 
+def public_key_line(key_id: bytes, pk: bytes) -> str:
+    """The base64 line of a minisign public key from its key id (8 bytes) and its raw Ed25519 key (32 bytes). The inverse of `public_key_text`."""
+    return _b64(b"Ed" + key_id + pk)
+
+
 def load_secret(secret_path: Path, password: str) -> tuple[bytes, Ed25519PrivateKey]:
     lines = secret_path.read_text().strip().splitlines()
     raw = base64.b64decode(lines[-1])
@@ -176,8 +181,25 @@ def sign_file(path: Path, secret_path: Path, password: str, trusted_comment: str
     return out
 
 
-def verify_file(data: bytes, signature_text: str, public_key: str | Path) -> str:
-    """Check a minisign signature of `data` against a public key. Returns the trusted comment. Raises SignatureError."""
+def _match_key(signature_text: str, keys: list[str] | tuple[str, ...]) -> str:
+    """The key of a list (two while a key is rotated) that has the key id written in the signature."""
+    if not keys:
+        raise SignatureError("No trusted key is known.")
+    try:
+        want = base64.b64decode(signature_text.strip().splitlines()[1])[2:10]
+    except (IndexError, ValueError):
+        return keys[0]  # verify_file gives the plain error for an unreadable signature
+    for key in keys:
+        if public_key_text(key)[0] == want:
+            return key
+    raise SignatureError("This was signed with another key than the trusted ones.")
+
+
+def verify_file(data: bytes, signature_text: str, public_key: str | Path | list[str] | tuple[str, ...]) -> str:
+    """Check a minisign signature of `data` against a public key, or against a list of them (the one with the key id of the signature is used).
+    Returns the trusted comment. Raises SignatureError."""
+    if isinstance(public_key, (list, tuple)):
+        public_key = _match_key(signature_text, public_key)
     key_id, pk = public_key_text(public_key)
     lines = signature_text.strip().splitlines()
     if len(lines) < 4 or not lines[2].startswith("trusted comment: "):

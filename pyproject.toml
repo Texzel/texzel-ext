@@ -1,6 +1,6 @@
 [project]
 name = "texzel-ext"
-version = "0.2.1"
+version = "0.3.0"
 description = "The Texzel Extension SDK: build, test, sign and publish extensions for a Texzel server"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -21,6 +21,7 @@ dependencies = [
     "packaging>=24",
     "pytest>=8.3",
     "texzel-proto>=1.0.1,<2",
+    "tuf>=7.0.1",
 ]
 
 [tool.uv.sources]

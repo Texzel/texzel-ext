@@ -315,9 +315,7 @@ def cmd_verify(args) -> int:
 def cmd_index_check(args) -> int:
     """The checks of the index CI on a checkout of the index (`--path`), with the packages in `--artifacts`. Exit 0 when there is no problem."""
     from . import indexci
-    pub = args.texzel_key
-    if Path(pub).is_file():
-        pub = signing.key_text_for_index(Path(pub))
+    pub = [signing.key_text_for_index(Path(k)) if Path(k).is_file() else k for k in args.texzel_key]
     found = indexci.check_index(_root(args), Path(args.artifacts), account=args.account, texzel_public=pub, maintainers=set(filter(None, (args.maintainers or "").split(","))),
                                 base=Path(args.base) if args.base else None, only=set(args.only) if args.only else None)
     errors = [p for p in found if p.level == "error"]
@@ -499,7 +497,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("index-check", cmd_index_check, "run the index CI checks on a checkout of the index (--path)")
     p.add_argument("--artifacts", required=True, help="the folder with the packages and their .minisig files")
     p.add_argument("--account", required=True, help="the account of the pull request")
-    p.add_argument("--texzel-key", required=True, help="the Texzel public key: the base64 line, or the .pub file")
+    p.add_argument("--texzel-key", required=True, action="append", help="the Texzel public key: the base64 line, or the .pub file (repeat it while the key is rotated)")
     p.add_argument("--maintainers", help="comma separated accounts that may use a Texzel id")
     p.add_argument("--base", help="a checkout of the index before the pull request, to pin the key of each author")
     p.add_argument("--only", nargs="*", help="check only these extension ids")

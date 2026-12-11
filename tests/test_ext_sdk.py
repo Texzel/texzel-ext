@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -355,7 +356,8 @@ def test_the_author_key_is_pinned():
 def test_a_revocation_list_must_be_signed_by_the_texzel_key(tmp_path):
     secret, pub = tmp_path / "t.key", tmp_path / "t.pub"
     signing.keygen(secret, pub, "", limits=(32768, 8 * 1024 * 1024))
-    text = yaml.safe_dump({"revoked": [{"id": "io.github.mallory.notes", "version": "0.4.1", "sha256": "9" * 64, "reason": "Sends transcripts to a host it does not declare.", "at": "2026-12-05"}]})
+    entry = {"id": "io.github.mallory.notes", "version": "0.4.1", "sha256": "9" * 64, "reason": "Sends transcripts to a host it does not declare.", "at": "2026-12-05"}
+    text = indexlib.new_revoked([entry], version=1, now=datetime.now(timezone.utc))
     f = tmp_path / "revoked.yaml"
     f.write_text(text)
     sig = signing.sign_file(f, secret, "", "revoked")

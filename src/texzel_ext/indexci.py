@@ -9,6 +9,7 @@ and its `.minisig` file, named as in the last part of the `artifact` and `signat
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -21,10 +22,11 @@ def _name(url: str) -> str:
     return Path(urlsplit(url).path).name
 
 
-def check_index(root: Path, artifacts: Path, *, account: str, texzel_public: str, maintainers: set[str] | None = None, base: Path | None = None,
-                proven_domains: set[str] | None = None, host: str = "github", only: set[str] | None = None) -> list[mf.Problem]:
+def check_index(root: Path, artifacts: Path, *, account: str, texzel_public: str | list[str], maintainers: set[str] | None = None, base: Path | None = None,
+                proven_domains: set[str] | None = None, host: str = "github", only: set[str] | None = None, now: datetime | None = None) -> list[mf.Problem]:
     """Every check of the index CI that needs no network. `base` is a checkout of the index before the pull request (it pins the key of each author).
-    `only` limits the check to some extension ids (the files that the pull request changed)."""
+    `only` limits the check to some extension ids (the files that the pull request changed). `now` is the time that `revoked.yaml` is checked against
+    (default: the real time). `texzel_public` is one key, or a list while the Texzel key is rotated."""
     problems: list[mf.Problem] = []
 
     def add(where: str, p: mf.Problem | None) -> None:
@@ -73,7 +75,11 @@ def check_index(root: Path, artifacts: Path, *, account: str, texzel_public: str
         try:
             if not rs.is_file():
                 raise signing.SignatureError("revoked.yaml has no signature file.")
-            indexlib.parse_revoked(rv.read_text(), rs.read_text(), texzel_public)
+            indexlib.parse_revoked(rv.read_text(), rs.read_text(), texzel_public, now=now)
         except signing.SignatureError as e:
             problems.append(mf.Problem("revoked_unsigned", "revoked.yaml", str(e), "Only a maintainer signs the list, with the Texzel key."))
+        except indexlib.RevokedExpired as e:
+            problems.append(mf.Problem("revoked_expired", "revoked.yaml", str(e), "A maintainer makes a new list with a later `expires` and signs it."))
+        except indexlib.RevokedError as e:
+            problems.append(mf.Problem("revoked_format", "revoked.yaml", str(e), "A maintainer makes the list again with `index.new_revoked` and signs it."))
     return problems

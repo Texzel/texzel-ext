@@ -4,6 +4,21 @@ This project follows semantic versioning. A `0.x` version may still break betwee
 
 A new event type or a new optional manifest field is a minor change. A removed name in `texzel_ext.__all__`, a removed command or a manifest field that becomes required is a major change.
 
+## 0.3.0 (11/12/2026)
+
+A minor version, but a breaking change for anyone who signs `revoked.yaml`, see below. The Texzel server release that vendors it must show an expired list on the Extensions page (WP-UPD3 and the server side of WP-UPD13).
+
+* Breaking: `revoked.yaml` has two new required fields, `version` (a whole number that grows) and `expires` (a UTC date and time). `index.parse_revoked` raises `RevokedExpired` for a list past its `expires`. It never returns an empty list for an expired one. A list in the old format (only `revoked:`) is refused with `RevokedOldFormat` and a message that says how to migrate. There is no fallback, because a list that never expires cannot stop a freeze. `parse_revoked` also takes `now` (for tests) and `min_version` (to refuse a list that goes back).
+* New: `index.new_revoked(entries, version=, now=, days=30)` writes a list in the new format. Sign it with `signing.sign_file` as before. It also writes `signed` (the signing time) and refuses `days` above 90. `days=None` leaves out `expires`, for a list that goes into the signed update list.
+* New: a hard cap of 90 days. A list with an `expires` more than 90 days after its signing time (the `signed` field, or the time of the check when there is none) is refused with `RevokedTooLong`. The default stays 30 days.
+* New: `tufkeys.fetch_revoked(mirrors, root, cache)` reads the official revocation list as the TUF target `ext/revoked.yaml` of the `extensions-verified` role, with `tuf.ngclient` from the shipped root. It never raises for a network, TUF or file fault. It returns a `RevokedStatus` (`fresh`, `entries`, `confirmed_at`, `version`, `reason`, `known`, `notice()`). A frozen or replayed list, an expired timestamp or snapshot, or a list that went back in `version` gives a stale status with the last confirmed list, so installed extensions keep running and only new installs and updates wait ("Could not confirm the latest list for N days."). On this path the list's own `expires` is optional, because the TUF timestamp and snapshot supply the freshness (it is still obeyed and capped when present). On the plain index path (`parse_revoked`, `index-check`) `expires` stays required.
+* New: `texzel_ext.revokedlist` holds the list rules and the `Revoked*` errors, with no SDK imports, so a release tool can load `tufkeys` alone. `index` re-exports the names (`RevokedError`, `RevokedExpired`, `RevokedOldFormat`, and the new `RevokedTooLong`).
+* New: `texzel ext index-check` reports `revoked_expired` and `revoked_format`. `check_index` takes `now`.
+* New: `texzel_ext.tufkeys`. The Texzel extension key is a delegated role (`extensions-verified`) of the signed update list, so it can be rotated by a new `targets.json` or through root without a server release. `keys_from_targets` reads the keys of a checked `targets.json`, and `fetch_keys` checks the list with `tuf.ngclient` and returns them. Each key carries a `minisign_id` field.
+* `signing.verify_file`, `index.parse_revoked`, `index.verify_artifact` and `indexci.check_index` take a list of keys as well as one key (two are trusted while a key is rotated). `texzel ext index-check --texzel-key` can be given twice.
+* New dependency: `tuf>=7.0.1`.
+* New: `ctx.api` waits out a 429 from Texzel (the server limit is 10 calls a second, bursts of 20) and tries again up to 3 times, following `Retry-After` up to 5 seconds.
+
 ## 0.2.1
 
 Same code as 0.2.0. Needs the same Texzel server release.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -17,6 +18,32 @@ import httpx
 from . import codecheck, manifest as mf, protocol
 
 UPSTREAM = "texzel-upstream"
+
+
+class RetryTransport(httpx.BaseTransport):
+    """`ctx.api`: a 429 from Texzel (more than 10 calls a second) is waited out and tried again, up to 3 times. The server refused it before it did anything, so it is safe to send again."""
+
+    TRIES, MAX_WAIT = 3, 5.0
+
+    def __init__(self, inner: httpx.BaseTransport | None = None, sleep=time.sleep):
+        self.inner, self.sleep = inner or httpx.HTTPTransport(), sleep
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        for attempt in range(self.TRIES + 1):
+            resp = self.inner.handle_request(request)
+            if resp.status_code != 429 or attempt == self.TRIES:
+                return resp
+            resp.read()
+            resp.close()
+            try:
+                wait = float(resp.headers.get("retry-after", "1"))
+            except ValueError:
+                wait = 1.0
+            self.sleep(min(max(wait, 0.0), self.MAX_WAIT))
+        return resp
+
+    def close(self) -> None:
+        self.inner.close()
 
 
 class ProxyTransport(httpx.BaseTransport):
@@ -60,7 +87,7 @@ def main() -> int:
 
     def api(c):
         a = c.get("api") or {}
-        return httpx.Client(base_url=a.get("url", ""), headers={"authorization": f"Bearer {a.get('token', '')}"}, timeout=25)
+        return httpx.Client(base_url=a.get("url", ""), headers={"authorization": f"Bearer {a.get('token', '')}"}, timeout=25, transport=RetryTransport())
 
     server, thread = protocol.serve(ext, man, unix_socket=sock, state_file=state, http_factory=http, api_factory=api)
     try:
