@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "settings:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"from": "01:00", "idle": true, "mode": "window", "to": "05:00"}, "replay": false, "type": "job.mode_changed", "v": 1}, "name": "default"}

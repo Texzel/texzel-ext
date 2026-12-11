@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "security:server_key", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"devices": ["omi-7"], "kid": "0123abcd", "previous": "0123abcd"}, "replay": false, "type": "security.server_key_rotated", "v": 1}, "name": "default"}

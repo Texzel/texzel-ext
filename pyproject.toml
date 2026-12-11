@@ -1,0 +1,45 @@
+[project]
+name = "texzel-ext"
+version = "0.2.1"
+description = "The Texzel Extension SDK: build, test, sign and publish extensions for a Texzel server"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Sajid Ahamed" }]
+keywords = ["texzel", "extensions", "sdk", "plugins", "testing"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "jsonschema>=4.21",
+    "cryptography>=43",
+    "packaging>=24",
+    "pytest>=8.3",
+    "texzel-proto>=1.0.1,<2",
+]
+
+[tool.uv.sources]
+# Private until texzel-proto is public: a vendored copy of the tag (vendor/texzel-proto/VENDOR.toml). tools/vendor_check.py keeps it exact.
+# A path source needs no network and no access to the private Gitea, so `uv lock`, `uv run`, `uv build` and the Docker build of a consumer work offline.
+# Once texzel-proto is on PyPI, delete this table and the vendor folder.
+texzel-proto = { path = "vendor/texzel-proto" }
+
+[project.scripts]
+texzel = "texzel_ext.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/texzel_ext"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# tests/fixtures/tinytodo is a sample project with its own tests. Those run through `texzel ext test`, not through this suite.
+norecursedirs = ["fixtures"]

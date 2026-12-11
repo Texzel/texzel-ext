@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "device:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"label": "Changed the relay order of Kitchen pendant", "op_id": 4, "subject": "device:omi-1"}, "replay": false, "type": "device.ordered", "v": 1}, "name": "default"}

@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "settings:matching", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"after": {"ask": 0.55, "auto": 0.85, "complete_auto": 0.9}, "before": {"ask": 0.4, "auto": 0.8, "complete_auto": 0.9}}, "replay": false, "type": "matching.reset", "v": 1}, "name": "default"}

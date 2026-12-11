@@ -1,0 +1,5254 @@
+{
+  "$defs": {
+    "audio.sealed_refused": {
+      "description": "The payload of `audio.sealed_refused`.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "piece": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "device_id",
+        "label",
+        "message",
+        "piece",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "backup.created": {
+      "description": "The payload of `backup.created`.",
+      "properties": {
+        "bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "bytes"
+      ],
+      "type": "object"
+    },
+    "buttons.saved": {
+      "description": "The payload of `buttons.saved`.",
+      "properties": {
+        "buttons": {
+          "type": "object"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "was": {
+          "type": "integer"
+        },
+        "what": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "buttons",
+        "version",
+        "was",
+        "what"
+      ],
+      "type": "object"
+    },
+    "calendar.synced": {
+      "description": "The payload of `calendar.synced`.",
+      "properties": {
+        "connection": {},
+        "events": {},
+        "kept": {},
+        "removed": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "capture.hint": {
+      "description": "The payload of `capture.hint`.",
+      "properties": {
+        "app": {
+          "type": "string"
+        },
+        "relay_id": {
+          "type": "string"
+        },
+        "since_ms": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "app",
+        "relay_id",
+        "since_ms"
+      ],
+      "type": "object"
+    },
+    "capture.inputs_changed": {
+      "description": "The payload of `capture.inputs_changed`.",
+      "properties": {
+        "added": {
+          "type": "array"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "relay_id": {
+          "type": "string"
+        },
+        "removed": {
+          "type": "array"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "added",
+        "count",
+        "relay_id",
+        "removed",
+        "source"
+      ],
+      "type": "object"
+    },
+    "chat.attachment.added": {
+      "description": "The payload of `chat.attachment.added`.",
+      "properties": {
+        "attachment_id": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attachment_id",
+        "kind",
+        "name",
+        "size"
+      ],
+      "type": "object"
+    },
+    "chat.attachment.purged": {
+      "description": "The payload of `chat.attachment.purged`.",
+      "properties": {
+        "attachment_id": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attachment_id",
+        "kind",
+        "name",
+        "size"
+      ],
+      "type": "object"
+    },
+    "chat.attachment.removed": {
+      "description": "The payload of `chat.attachment.removed`.",
+      "properties": {
+        "attachment_id": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attachment_id",
+        "kind",
+        "name",
+        "size"
+      ],
+      "type": "object"
+    },
+    "chat.attachment.restored": {
+      "description": "The payload of `chat.attachment.restored`.",
+      "properties": {
+        "attachment_id": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attachment_id",
+        "kind",
+        "name",
+        "size"
+      ],
+      "type": "object"
+    },
+    "chat.attachment.sent": {
+      "description": "The payload of `chat.attachment.sent`.",
+      "properties": {
+        "attachment_id": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "message_id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attachment_id",
+        "kind",
+        "message_id",
+        "name",
+        "size"
+      ],
+      "type": "object"
+    },
+    "chat.dictated": {
+      "description": "The payload of `chat.dictated`.",
+      "properties": {
+        "chars": {},
+        "language": {},
+        "seconds": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chunk.created": {
+      "description": "The payload of `chunk.created`.",
+      "properties": {
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq"
+      ],
+      "type": "object"
+    },
+    "chunk.edited": {
+      "description": "The payload of `chunk.edited`.",
+      "properties": {
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq"
+      ],
+      "type": "object"
+    },
+    "chunk.transcribed": {
+      "description": "The payload of `chunk.transcribed`.",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "language",
+        "seq"
+      ],
+      "type": "object"
+    },
+    "clean.done": {
+      "description": "The payload of `clean.done`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "clean.failed": {
+      "description": "The payload of `clean.failed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "clean.queued": {
+      "description": "The payload of `clean.queued`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "commitment.detected": {
+      "description": "The payload of `commitment.detected`.",
+      "properties": {
+        "due": {},
+        "due_time": {},
+        "keyword": {},
+        "kind": {},
+        "phrase": {},
+        "recording_id": {},
+        "task_id": {},
+        "to": {},
+        "who": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "connector.action": {
+      "description": "The payload of `connector.action`.",
+      "properties": {
+        "action": {},
+        "connection": {},
+        "effect": {},
+        "key": {},
+        "remote_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "connector.auth_expired": {
+      "description": "The payload of `connector.auth_expired`.",
+      "properties": {
+        "connection": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "detail",
+        "name",
+        "state"
+      ],
+      "type": "object"
+    },
+    "connector.auth_started": {
+      "description": "The payload of `connector.auth_started`.",
+      "properties": {
+        "connection": {},
+        "expires_at": {},
+        "name": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "connector.conflict": {
+      "description": "The payload of `connector.conflict`.",
+      "properties": {
+        "connection": {},
+        "field": {},
+        "kept": {},
+        "other": {},
+        "side": {},
+        "task_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "connector.connected": {
+      "description": "The payload of `connector.connected`.",
+      "properties": {
+        "connection": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "detail",
+        "name",
+        "state"
+      ],
+      "type": "object"
+    },
+    "connector.failed": {
+      "description": "The payload of `connector.failed`.",
+      "properties": {
+        "connection": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "connection",
+        "detail",
+        "name",
+        "state"
+      ],
+      "type": "object"
+    },
+    "connector.removed": {
+      "description": "The payload of `connector.removed`.",
+      "properties": {
+        "connection": {},
+        "name": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "connector.unlinked": {
+      "description": "The payload of `connector.unlinked`.",
+      "properties": {
+        "connection": {},
+        "reason": {},
+        "task_id": {},
+        "text": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "consent.granted": {
+      "description": "The payload of `consent.granted`.",
+      "properties": {
+        "carried": {},
+        "hosts": {},
+        "kind": {},
+        "label": {},
+        "level": {},
+        "provider": {},
+        "resumed": {},
+        "stages": {},
+        "text_version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "consent.paused": {
+      "description": "The payload of `consent.paused`.",
+      "properties": {
+        "kind": {},
+        "label": {},
+        "level": {},
+        "provider": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "consent.revoked": {
+      "description": "The payload of `consent.revoked`.",
+      "properties": {
+        "by": {},
+        "kind": {},
+        "label": {},
+        "provider": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "context.cited": {
+      "description": "The payload of `context.cited`.",
+      "properties": {
+        "events": {},
+        "recording_id": {},
+        "used_for": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "data_boundary.changed": {
+      "description": "The payload of `data_boundary.changed`.",
+      "properties": {
+        "level_from": {},
+        "level_to": {},
+        "paused": {},
+        "update_check": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "delivery.dead": {
+      "description": "The payload of `delivery.dead`.",
+      "properties": {
+        "delivery_id": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        },
+        "event_seq": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "subscriber": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "delivery_id",
+        "error",
+        "event_seq",
+        "status",
+        "subscriber"
+      ],
+      "type": "object"
+    },
+    "device.alert_raised": {
+      "description": "The payload of `device.alert_raised`.",
+      "properties": {
+        "alert_id": {
+          "type": "integer"
+        },
+        "detail": {
+          "type": "object"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "alert_id",
+        "detail",
+        "device_id",
+        "kind",
+        "label",
+        "severity"
+      ],
+      "type": "object"
+    },
+    "device.alert_read": {
+      "description": "The payload of `device.alert_read`.",
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "alert_id": {
+          "type": "integer"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "accepted",
+        "actor",
+        "alert_id",
+        "device_id",
+        "kind",
+        "label"
+      ],
+      "type": "object"
+    },
+    "device.away": {
+      "description": "The payload of `device.away`.",
+      "properties": {
+        "device_id": {},
+        "relay_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.burst_changed": {
+      "description": "The payload of `device.burst_changed`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "device.burst_minutes_changed": {
+      "description": "The payload of `device.burst_minutes_changed`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "device.capabilities_changed": {
+      "description": "The payload of `device.capabilities_changed`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "offer": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device_id",
+        "offer",
+        "profile",
+        "state"
+      ],
+      "type": "object"
+    },
+    "device.command_cancelled": {
+      "description": "The payload of `device.command_cancelled`.",
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "command_id": {
+          "type": "integer"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "command",
+        "command_id",
+        "device_id",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "device.command_queued": {
+      "description": "The payload of `device.command_queued`.",
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "command_id": {
+          "type": "integer"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "command",
+        "command_id",
+        "device_id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "device.command_refused": {
+      "description": "The payload of `device.command_refused`.",
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "command_id": {
+          "type": "integer"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "relay_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "command",
+        "command_id",
+        "device_id",
+        "label",
+        "reason",
+        "relay_id"
+      ],
+      "type": "object"
+    },
+    "device.command_sent": {
+      "description": "The payload of `device.command_sent`.",
+      "properties": {
+        "command": {
+          "type": "string"
+        },
+        "command_id": {
+          "type": "integer"
+        },
+        "counter": {
+          "type": "integer"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "relay_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "command",
+        "command_id",
+        "counter",
+        "device_id",
+        "relay_id"
+      ],
+      "type": "object"
+    },
+    "device.held": {
+      "description": "The payload of `device.held`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "relay_id": {
+          "type": "string"
+        },
+        "rssi": {
+          "type": "integer"
+        },
+        "was": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "device_id",
+        "relay_id",
+        "rssi",
+        "was"
+      ],
+      "type": "object"
+    },
+    "device.move_dropped": {
+      "description": "The payload of `device.move_dropped`.",
+      "properties": {
+        "device_id": {},
+        "reason": {},
+        "to_relay": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.move_requested": {
+      "description": "The payload of `device.move_requested`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "from_relay": {
+          "type": "string"
+        },
+        "to_relay": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device_id",
+        "from_relay",
+        "to_relay"
+      ],
+      "type": "object"
+    },
+    "device.move_sent": {
+      "description": "The payload of `device.move_sent`.",
+      "properties": {
+        "device_id": {},
+        "from_relay": {},
+        "to_relay": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.order_applied": {
+      "description": "The payload of `device.order_applied`.",
+      "properties": {
+        "device_id": {},
+        "relay_id": {},
+        "relays": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.order_changed": {
+      "description": "The payload of `device.order_changed`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "relays": {
+          "type": "array"
+        },
+        "source": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "device_id",
+        "relays",
+        "source",
+        "version"
+      ],
+      "type": "object"
+    },
+    "device.ordered": {
+      "description": "The payload of `device.ordered`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "device.power_off_dropped": {
+      "description": "The payload of `device.power_off_dropped`.",
+      "properties": {
+        "device_id": {},
+        "reason": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.power_off_requested": {
+      "description": "The payload of `device.power_off_requested`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device_id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "device.power_off_sent": {
+      "description": "The payload of `device.power_off_sent`.",
+      "properties": {
+        "device_id": {},
+        "relay_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.recording": {
+      "description": "The payload of `device.recording`.",
+      "properties": {
+        "device_id": {},
+        "relay_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "device.renamed": {
+      "description": "The payload of `device.renamed`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "device.revoked": {
+      "description": "The payload of `device.revoked`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer"
+        },
+        "kid_d": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "device_id",
+        "generation",
+        "kid_d",
+        "label",
+        "reason",
+        "why"
+      ],
+      "type": "object"
+    },
+    "device.security_enrolled": {
+      "description": "The payload of `device.security_enrolled`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "kid_d": {
+          "type": "string"
+        },
+        "kid_s": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device_id",
+        "kid_d",
+        "kid_s",
+        "label"
+      ],
+      "type": "object"
+    },
+    "device.security_registered": {
+      "description": "The payload of `device.security_registered`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "generation": {
+          "type": "integer"
+        },
+        "kid_d": {
+          "type": "string"
+        },
+        "kid_s": {
+          "type": "string"
+        },
+        "replaced": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "device_id",
+        "generation",
+        "kid_d",
+        "kid_s",
+        "replaced"
+      ],
+      "type": "object"
+    },
+    "device.undone": {
+      "description": "The payload of `device.undone`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "device.unpaired": {
+      "description": "The payload of `device.unpaired`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "device.viewer_changed": {
+      "description": "The payload of `device.viewer_changed`.",
+      "properties": {
+        "device_id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "previous": {
+          "type": "string"
+        },
+        "relay_id": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "viewer_kid": {
+          "type": [
+            "null",
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "device_id",
+        "label",
+        "relay_id",
+        "viewer_kid"
+      ],
+      "type": "object"
+    },
+    "egress.refused": {
+      "description": "The payload of `egress.refused`.",
+      "properties": {
+        "host": {},
+        "provider": {},
+        "purpose": {},
+        "reason": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "enhancement.done": {
+      "description": "The payload of `enhancement.done`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "enhancement.failed": {
+      "description": "The payload of `enhancement.failed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "enhancement.queued": {
+      "description": "The payload of `enhancement.queued`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "envelope": {
+      "description": "The fields every event has, as the API and the stream give them.",
+      "properties": {
+        "actor": {
+          "description": "Who made the change.",
+          "type": "string"
+        },
+        "causation_id": {
+          "description": "The event that led to this one, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "correlation_id": {
+          "description": "Joins the events of one request.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entity": {
+          "description": "What the event is about, for example `task:12`.",
+          "type": "string"
+        },
+        "id": {
+          "description": "A ULID. Use it to ignore an event you have seen.",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "payload": {
+          "description": "The fields of the event type. See the schema of that type.",
+          "type": "object"
+        },
+        "rank": {
+          "description": "The priority of the event. 0 is the most urgent.",
+          "type": "integer"
+        },
+        "seq": {
+          "description": "The order of the event in the log.",
+          "type": "integer"
+        },
+        "type": {
+          "description": "The event type, for example `task.completed`.",
+          "type": "string"
+        },
+        "v": {
+          "description": "The version of the event.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq",
+        "id",
+        "type",
+        "v",
+        "entity",
+        "occurred_at",
+        "actor",
+        "correlation_id",
+        "causation_id",
+        "payload",
+        "rank"
+      ],
+      "type": "object"
+    },
+    "extension.blocked": {
+      "description": "The payload of `extension.blocked`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "host",
+        "level",
+        "reason",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.disabled": {
+      "description": "The payload of `extension.disabled`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.enabled": {
+      "description": "The payload of `extension.enabled`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.failed": {
+      "description": "The payload of `extension.failed`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.installed": {
+      "description": "The payload of `extension.installed`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.notice": {
+      "description": "The payload of `extension.notice`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "message",
+        "title",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.revoked": {
+      "description": "The payload of `extension.revoked`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "reason",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.uninstalled": {
+      "description": "The payload of `extension.uninstalled`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.update_waiting": {
+      "description": "The payload of `extension.update_waiting`.",
+      "properties": {
+        "extension": {},
+        "level": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "extension.updated": {
+      "description": "The payload of `extension.updated`.",
+      "properties": {
+        "extension": {},
+        "level": {},
+        "previous": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "fillers.done": {
+      "description": "The payload of `fillers.done`.",
+      "properties": {
+        "batch_id": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "eta_s": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "array"
+        },
+        "failed_count": {
+          "type": "integer"
+        },
+        "include_all": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "done",
+        "eta_s",
+        "failed",
+        "failed_count",
+        "include_all",
+        "state",
+        "total"
+      ],
+      "type": "object"
+    },
+    "fillers.progress": {
+      "description": "The payload of `fillers.progress`.",
+      "properties": {
+        "batch_id": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "eta_s": {
+          "type": "integer"
+        },
+        "include_all": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "done",
+        "eta_s",
+        "include_all",
+        "state",
+        "total"
+      ],
+      "type": "object"
+    },
+    "fillers.started": {
+      "description": "The payload of `fillers.started`.",
+      "properties": {
+        "batch_id": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "eta_s": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "include_all": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "done",
+        "eta_s",
+        "include_all",
+        "state",
+        "total"
+      ],
+      "type": "object"
+    },
+    "fillers.stopped": {
+      "description": "The payload of `fillers.stopped`.",
+      "properties": {
+        "batch_id": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "integer"
+        },
+        "eta_s": {
+          "type": "integer"
+        },
+        "failed": {
+          "type": "array"
+        },
+        "failed_count": {
+          "type": "integer"
+        },
+        "include_all": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "batch_id",
+        "done",
+        "eta_s",
+        "failed",
+        "failed_count",
+        "include_all",
+        "state",
+        "total"
+      ],
+      "type": "object"
+    },
+    "firmware.release_signed": {
+      "description": "The payload of `firmware.release_signed`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "board": {
+          "type": "string"
+        },
+        "image_id": {
+          "type": "integer"
+        },
+        "key": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "manifest_id": {
+          "type": "integer"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "board",
+        "image_id",
+        "key",
+        "label",
+        "manifest_id",
+        "sha256",
+        "version"
+      ],
+      "type": "object"
+    },
+    "firmware.release_withdrawn": {
+      "description": "The payload of `firmware.release_withdrawn`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "board": {
+          "type": "string"
+        },
+        "image_id": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "manifest_id": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "board",
+        "image_id",
+        "label",
+        "manifest_id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "firmware.uploaded": {
+      "description": "The payload of `firmware.uploaded`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "guardrail.changed": {
+      "description": "The payload of `guardrail.changed`.",
+      "properties": {
+        "by": {},
+        "changed": {},
+        "check_edits": {},
+        "hold_blocked": {},
+        "policy": {},
+        "voice_prints": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "guardrail.hold_destroyed": {
+      "description": "The payload of `guardrail.hold_destroyed`.",
+      "properties": {
+        "by": {},
+        "recording_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "guardrail.retry": {
+      "description": "The payload of `guardrail.retry`.",
+      "properties": {
+        "by": {},
+        "recording_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "guardrail.waiting": {
+      "description": "The payload of `guardrail.waiting`.",
+      "properties": {
+        "not_running": {},
+        "recording_id": {},
+        "source": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "hook.failed": {
+      "description": "The payload of `hook.failed`.",
+      "properties": {
+        "hook": {
+          "type": "string"
+        },
+        "point": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "writer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "hook",
+        "point",
+        "reason",
+        "rule",
+        "tool",
+        "writer"
+      ],
+      "type": "object"
+    },
+    "hook.modified": {
+      "description": "The payload of `hook.modified`.",
+      "properties": {
+        "fields": {
+          "type": "array"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "point": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "writer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "hook",
+        "point",
+        "tool",
+        "writer"
+      ],
+      "type": "object"
+    },
+    "hook.received": {
+      "description": "The payload of `hook.received`.",
+      "properties": {
+        "body": {
+          "type": "object"
+        },
+        "bytes": {
+          "type": "integer"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "untrusted": {
+          "type": "boolean"
+        },
+        "webhook_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "body",
+        "bytes",
+        "content_type",
+        "hook",
+        "name",
+        "truncated",
+        "untrusted",
+        "webhook_id"
+      ],
+      "type": "object"
+    },
+    "hook.vetoed": {
+      "description": "The payload of `hook.vetoed`.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "point": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "writer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "hook",
+        "point",
+        "reason",
+        "tool",
+        "writer"
+      ],
+      "type": "object"
+    },
+    "import.done": {
+      "description": "The payload of `import.done`.",
+      "properties": {
+        "recorded_at": {},
+        "recording_id": {},
+        "sha256": {},
+        "source": {},
+        "time_from": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "import.failed": {
+      "description": "The payload of `import.failed`.",
+      "properties": {
+        "reason": {},
+        "sha256": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "import.found": {
+      "description": "The payload of `import.found`.",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "folder": {
+          "type": "string"
+        },
+        "folder_id": {
+          "type": "integer"
+        },
+        "sha256": {},
+        "size": {
+          "type": "integer"
+        },
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "folder",
+        "folder_id",
+        "via"
+      ],
+      "type": "object"
+    },
+    "import.skipped": {
+      "description": "The payload of `import.skipped`.",
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "folder": {
+          "type": "string"
+        },
+        "folder_id": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recording_id": {},
+        "sha256": {},
+        "size": {
+          "type": "integer"
+        },
+        "url": {},
+        "via": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "folder",
+        "folder_id",
+        "reason",
+        "size",
+        "via"
+      ],
+      "type": "object"
+    },
+    "importfolder.added": {
+      "description": "The payload of `importfolder.added`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "folder_id": {
+          "type": "integer"
+        },
+        "formats": {
+          "type": "null"
+        },
+        "label": {
+          "type": "string"
+        },
+        "move_after": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "folder_id",
+        "formats",
+        "label",
+        "move_after",
+        "name",
+        "op_id",
+        "path"
+      ],
+      "type": "object"
+    },
+    "importfolder.changed": {
+      "description": "The payload of `importfolder.changed`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "folder_id": {
+          "type": "integer"
+        },
+        "formats": {
+          "type": "null"
+        },
+        "label": {
+          "type": "string"
+        },
+        "move_after": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "folder_id",
+        "formats",
+        "label",
+        "move_after",
+        "name",
+        "op_id",
+        "path"
+      ],
+      "type": "object"
+    },
+    "importfolder.removed": {
+      "description": "The payload of `importfolder.removed`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "folder_id": {
+          "type": "integer"
+        },
+        "formats": {
+          "type": "null"
+        },
+        "label": {
+          "type": "string"
+        },
+        "move_after": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "folder_id",
+        "formats",
+        "label",
+        "move_after",
+        "name",
+        "op_id",
+        "path"
+      ],
+      "type": "object"
+    },
+    "importfolder.undone": {
+      "description": "The payload of `importfolder.undone`.",
+      "properties": {
+        "folder_id": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "folder_id",
+        "label",
+        "name",
+        "path"
+      ],
+      "type": "object"
+    },
+    "instruction.acted": {
+      "description": "The payload of `instruction.acted`.",
+      "properties": {
+        "change": {},
+        "draft": {},
+        "error": {},
+        "intent": {},
+        "ops": {},
+        "recording_id": {},
+        "run_id": {},
+        "state": {},
+        "summary": {},
+        "text": {},
+        "type": {},
+        "undo": {},
+        "workflow": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.clarified": {
+      "description": "The payload of `instruction.clarified`.",
+      "properties": {
+        "choice": {},
+        "intent": {},
+        "recording_id": {},
+        "type": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.context_requested": {
+      "description": "The payload of `instruction.context_requested`.",
+      "properties": {
+        "reason": {},
+        "recording_id": {},
+        "recordings": {},
+        "window_min": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.enrich_failed": {
+      "description": "The payload of `instruction.enrich_failed`.",
+      "properties": {
+        "error": {},
+        "recording_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.enriched": {
+      "description": "The payload of `instruction.enriched`.",
+      "properties": {
+        "recording_id": {},
+        "speakers": {},
+        "translated": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.failed": {
+      "description": "The payload of `instruction.failed`.",
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "instruction.needs_clarification": {
+      "description": "The payload of `instruction.needs_clarification`.",
+      "properties": {
+        "decision": {},
+        "intent": {},
+        "link": {},
+        "options": {},
+        "question": {},
+        "recording_id": {},
+        "text": {},
+        "type": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.promoted": {
+      "description": "The payload of `instruction.promoted`.",
+      "properties": {
+        "recording_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recording_id",
+        "task_id",
+        "words"
+      ],
+      "type": "object"
+    },
+    "instruction.received": {
+      "description": "The payload of `instruction.received`.",
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "device": {
+          "type": "string"
+        },
+        "ptt_pressed_at": {
+          "type": "string"
+        },
+        "ptt_released_at": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "relay": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "class",
+        "device",
+        "ptt_pressed_at",
+        "ptt_released_at",
+        "recording_id",
+        "relay"
+      ],
+      "type": "object"
+    },
+    "instruction.transcribed": {
+      "description": "The payload of `instruction.transcribed`.",
+      "properties": {
+        "confidence": {
+          "type": "null"
+        },
+        "language": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "confidence",
+        "language",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "instruction.understood": {
+      "description": "The payload of `instruction.understood`.",
+      "properties": {
+        "recording_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "instruction.unpromoted": {
+      "description": "The payload of `instruction.unpromoted`.",
+      "properties": {
+        "recording_id": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recording_id",
+        "task_id"
+      ],
+      "type": "object"
+    },
+    "job.done": {
+      "description": "The payload of `job.done`.",
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "chunk_id": {
+          "type": "null"
+        },
+        "class": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempts",
+        "chunk_id",
+        "class",
+        "error",
+        "kind",
+        "rank",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "job.failed": {
+      "description": "The payload of `job.failed`.",
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "chunk_id": {
+          "type": "null"
+        },
+        "class": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempts",
+        "chunk_id",
+        "class",
+        "error",
+        "kind",
+        "rank",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "job.mode_changed": {
+      "description": "The payload of `job.mode_changed`.",
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "idle": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "idle",
+        "mode",
+        "to"
+      ],
+      "type": "object"
+    },
+    "job.queued": {
+      "description": "The payload of `job.queued`.",
+      "properties": {
+        "attempts": {},
+        "chunk_id": {
+          "type": "null"
+        },
+        "class": {
+          "type": "string"
+        },
+        "error": {},
+        "kind": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "class",
+        "kind",
+        "rank",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "job.running": {
+      "description": "The payload of `job.running`.",
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "chunk_id": {
+          "type": "null"
+        },
+        "class": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempts",
+        "chunk_id",
+        "class",
+        "error",
+        "kind",
+        "rank",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "job.unreachable": {
+      "description": "The payload of `job.unreachable`.",
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "chunk_id": {
+          "type": "null"
+        },
+        "class": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempts",
+        "chunk_id",
+        "class",
+        "error",
+        "kind",
+        "rank",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "login.blocked": {
+      "description": "The payload of `login.blocked`.",
+      "properties": {
+        "address": {},
+        "wait_s": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "matching.changed": {
+      "description": "The payload of `matching.changed`.",
+      "properties": {
+        "after": {
+          "type": "object"
+        },
+        "before": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "after",
+        "before"
+      ],
+      "type": "object"
+    },
+    "matching.refit": {
+      "description": "The payload of `matching.refit`.",
+      "properties": {
+        "after": {},
+        "before": {},
+        "by": {},
+        "labels": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "matching.reset": {
+      "description": "The payload of `matching.reset`.",
+      "properties": {
+        "after": {
+          "type": "object"
+        },
+        "before": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "after",
+        "before"
+      ],
+      "type": "object"
+    },
+    "meeting.bleed_found": {
+      "description": "The payload of `meeting.bleed_found`.",
+      "properties": {
+        "meeting_id": {},
+        "score": {},
+        "track_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "meeting.done": {
+      "description": "The payload of `meeting.done`.",
+      "properties": {
+        "bleed": {
+          "type": "array"
+        },
+        "canceled": {},
+        "meeting_id": {
+          "type": "string"
+        },
+        "recordings": {
+          "type": "array"
+        },
+        "tracks": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "tracks"
+      ],
+      "type": "object"
+    },
+    "meeting.input_fell_back": {
+      "description": "The payload of `meeting.input_fell_back`.",
+      "properties": {
+        "meeting_id": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "track_id": {
+          "type": "string"
+        },
+        "used": {
+          "type": "string"
+        },
+        "wanted": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "note",
+        "source_id",
+        "track_id",
+        "used",
+        "wanted"
+      ],
+      "type": "object"
+    },
+    "meeting.source_changed": {
+      "description": "The payload of `meeting.source_changed`.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "meeting_id": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "source_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "was": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "meeting_id",
+        "note",
+        "source_id",
+        "state",
+        "was"
+      ],
+      "type": "object"
+    },
+    "meeting.started": {
+      "description": "The payload of `meeting.started`.",
+      "properties": {
+        "meeting_id": {
+          "type": "string"
+        },
+        "rules_version": {
+          "type": "integer"
+        },
+        "sources": {
+          "type": "array"
+        },
+        "started_by": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "rules_version",
+        "sources",
+        "started_by",
+        "title"
+      ],
+      "type": "object"
+    },
+    "meeting.stopped": {
+      "description": "The payload of `meeting.stopped`.",
+      "properties": {
+        "meeting_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "reason",
+        "state"
+      ],
+      "type": "object"
+    },
+    "meeting.track_closed": {
+      "description": "The payload of `meeting.track_closed`.",
+      "properties": {
+        "meeting_id": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "track_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "recording_id",
+        "role",
+        "track_id"
+      ],
+      "type": "object"
+    },
+    "mention.created": {
+      "description": "The payload of `mention.created`.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "mention_id": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "mention_id",
+        "recording_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "mention.source_resolved": {
+      "description": "The payload of `mention.source_resolved`.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "mention_id": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "refers_span_id": {
+          "type": "null"
+        },
+        "score": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "mention_id",
+        "recording_id",
+        "refers_span_id",
+        "score",
+        "text"
+      ],
+      "type": "object"
+    },
+    "obsidian.write_pending": {
+      "description": "The payload of `obsidian.write_pending`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error",
+        "kind",
+        "recording_id"
+      ],
+      "type": "object"
+    },
+    "op.applied": {
+      "description": "The payload of `op.applied`.",
+      "properties": {
+        "group_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target_op": {
+          "type": "null"
+        },
+        "task_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "label",
+        "op_id",
+        "revision",
+        "seq",
+        "source",
+        "target_op"
+      ],
+      "type": "object"
+    },
+    "op.checkpoint": {
+      "description": "The payload of `op.checkpoint`.",
+      "properties": {
+        "group_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target_op": {
+          "type": "null"
+        },
+        "task_id": {}
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "label",
+        "op_id",
+        "revision",
+        "seq",
+        "source",
+        "target_op"
+      ],
+      "type": "object"
+    },
+    "op.failed": {
+      "description": "The payload of `op.failed`.",
+      "properties": {
+        "error": {},
+        "kind": {},
+        "label": {},
+        "op_id": {},
+        "seq": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "op.redone": {
+      "description": "The payload of `op.redone`.",
+      "properties": {
+        "group_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target_op": {
+          "type": "integer"
+        },
+        "task_id": {}
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "label",
+        "op_id",
+        "revision",
+        "seq",
+        "source",
+        "target_op"
+      ],
+      "type": "object"
+    },
+    "op.restored": {
+      "description": "The payload of `op.restored`.",
+      "properties": {
+        "group_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target_op": {
+          "type": "null"
+        },
+        "task_id": {}
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "label",
+        "op_id",
+        "revision",
+        "seq",
+        "source",
+        "target_op"
+      ],
+      "type": "object"
+    },
+    "op.undone": {
+      "description": "The payload of `op.undone`.",
+      "properties": {
+        "group_id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target_op": {
+          "type": "integer"
+        },
+        "task_id": {}
+      },
+      "required": [
+        "group_id",
+        "kind",
+        "label",
+        "op_id",
+        "revision",
+        "seq",
+        "source",
+        "target_op"
+      ],
+      "type": "object"
+    },
+    "output.created": {
+      "description": "The payload of `output.created`.",
+      "properties": {
+        "input_revision": {
+          "type": "integer"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "n": {
+          "type": "integer"
+        },
+        "output": {
+          "type": "string"
+        },
+        "version_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "input_revision",
+        "lang",
+        "n",
+        "output",
+        "version_id"
+      ],
+      "type": "object"
+    },
+    "person.alias_added": {
+      "description": "The payload of `person.alias_added`.",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "alias",
+        "kind",
+        "person_id"
+      ],
+      "type": "object"
+    },
+    "person.alias_proposed": {
+      "description": "The payload of `person.alias_proposed`.",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "integer"
+        },
+        "proposal_id": {
+          "type": "integer"
+        },
+        "recordings": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "alias",
+        "person_id",
+        "proposal_id",
+        "recordings"
+      ],
+      "type": "object"
+    },
+    "person.alias_removed": {
+      "description": "The payload of `person.alias_removed`.",
+      "properties": {
+        "alias": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "alias",
+        "kind",
+        "person_id"
+      ],
+      "type": "object"
+    },
+    "person.created": {
+      "description": "The payload of `person.created`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "person_id"
+      ],
+      "type": "object"
+    },
+    "person.merged": {
+      "description": "The payload of `person.merged`.",
+      "properties": {
+        "into": {
+          "type": "integer"
+        },
+        "person_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "into",
+        "person_id"
+      ],
+      "type": "object"
+    },
+    "person.removed": {
+      "description": "The payload of `person.removed`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "person_id"
+      ],
+      "type": "object"
+    },
+    "recap.done": {
+      "description": "The payload of `recap.done`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "recap.failed": {
+      "description": "The payload of `recap.failed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "recap.queued": {
+      "description": "The payload of `recap.queued`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "recording.blocked": {
+      "description": "The payload of `recording.blocked`.",
+      "properties": {
+        "attempts": {},
+        "duration_ms": {},
+        "held": {},
+        "point": {},
+        "reason": {},
+        "recording_id": {},
+        "source": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "recording.closed": {
+      "description": "The payload of `recording.closed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "title"
+      ],
+      "type": "object"
+    },
+    "recording.compacted": {
+      "description": "The payload of `recording.compacted`.",
+      "properties": {
+        "removed_ms": {},
+        "rule_version": {},
+        "spans": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "recording.created": {
+      "description": "The payload of `recording.created`.",
+      "properties": {
+        "purged": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "state"
+      ],
+      "type": "object"
+    },
+    "recording.deleted": {
+      "description": "The payload of `recording.deleted`.",
+      "properties": {
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "title"
+      ],
+      "type": "object"
+    },
+    "recording.failed": {
+      "description": "The payload of `recording.failed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error",
+        "from",
+        "stage",
+        "state",
+        "title"
+      ],
+      "type": "object"
+    },
+    "recording.listen_ready": {
+      "description": "The payload of `recording.listen_ready`.",
+      "properties": {
+        "breaths": {},
+        "gain_db": {},
+        "key": {},
+        "listen_ms": {},
+        "variant": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "recording.opened": {
+      "description": "The payload of `recording.opened`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error",
+        "from",
+        "stage",
+        "state",
+        "title"
+      ],
+      "type": "object"
+    },
+    "recording.processed": {
+      "description": "The payload of `recording.processed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error",
+        "from",
+        "stage",
+        "state",
+        "title"
+      ],
+      "type": "object"
+    },
+    "recording.progress": {
+      "description": "The payload of `recording.progress`.",
+      "properties": {
+        "stage": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "wait_code": {
+          "type": "string"
+        },
+        "wait_reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage",
+        "state",
+        "title",
+        "wait_code",
+        "wait_reason"
+      ],
+      "type": "object"
+    },
+    "recording.purged": {
+      "description": "The payload of `recording.purged`.",
+      "properties": {
+        "purged": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {}
+      },
+      "required": [
+        "purged",
+        "state"
+      ],
+      "type": "object"
+    },
+    "recording.released": {
+      "description": "The payload of `recording.released`.",
+      "properties": {
+        "audio": {},
+        "jobs": {
+          "type": "integer"
+        },
+        "policy": {},
+        "recording_id": {},
+        "spans": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "recording.restored": {
+      "description": "The payload of `recording.restored`.",
+      "properties": {
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "title"
+      ],
+      "type": "object"
+    },
+    "recording.trashed": {
+      "description": "The payload of `recording.trashed`.",
+      "properties": {
+        "purged": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "type": "object"
+    },
+    "recording.updated": {
+      "description": "The payload of `recording.updated`.",
+      "properties": {
+        "fields": {
+          "type": "array"
+        },
+        "purged": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "state"
+      ],
+      "type": "object"
+    },
+    "relay.added": {
+      "description": "The payload of `relay.added`.",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "relay_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name",
+        "relay_id"
+      ],
+      "type": "object"
+    },
+    "relay.renamed": {
+      "description": "The payload of `relay.renamed`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "relay.revoked": {
+      "description": "The payload of `relay.revoked`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "subject"
+      ],
+      "type": "object"
+    },
+    "rewrite.done": {
+      "description": "The payload of `rewrite.done`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "rewrite.failed": {
+      "description": "The payload of `rewrite.failed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "rewrite.queued": {
+      "description": "The payload of `rewrite.queued`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "rules.saved": {
+      "description": "The payload of `rules.saved`.",
+      "properties": {
+        "values": {
+          "type": "object"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "was": {
+          "type": "integer"
+        },
+        "what": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "values",
+        "version",
+        "was",
+        "what"
+      ],
+      "type": "object"
+    },
+    "security.server_key_made": {
+      "description": "The payload of `security.server_key_made`.",
+      "properties": {
+        "kid": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kid"
+      ],
+      "type": "object"
+    },
+    "security.server_key_rotated": {
+      "description": "The payload of `security.server_key_rotated`.",
+      "properties": {
+        "devices": {
+          "type": "array"
+        },
+        "kid": {
+          "type": "string"
+        },
+        "previous": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "devices",
+        "kid",
+        "previous"
+      ],
+      "type": "object"
+    },
+    "security.signing_key_exported": {
+      "description": "The payload of `security.signing_key_exported`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "how": {
+          "type": "string"
+        },
+        "keys": {
+          "type": "array"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "how",
+        "keys",
+        "label"
+      ],
+      "type": "object"
+    },
+    "security.signing_key_made": {
+      "description": "The payload of `security.signing_key_made`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "key_hash": {
+          "type": "string"
+        },
+        "key_id": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "key_hash",
+        "key_id",
+        "label",
+        "name"
+      ],
+      "type": "object"
+    },
+    "security.signing_key_rotated": {
+      "description": "The payload of `security.signing_key_rotated`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "key_hash": {
+          "type": "string"
+        },
+        "key_id": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "retired_key_hash": {
+          "type": "string"
+        },
+        "retired_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "key_hash",
+        "key_id",
+        "label",
+        "name",
+        "retired_key_hash",
+        "retired_name"
+      ],
+      "type": "object"
+    },
+    "session.revoked": {
+      "description": "The payload of `session.revoked`.",
+      "properties": {
+        "address": {},
+        "user_agent": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "settings.changed": {
+      "description": "The payload of `settings.changed`.",
+      "properties": {
+        "area": {
+          "type": "string"
+        },
+        "change": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "area",
+        "change",
+        "key"
+      ],
+      "type": "object"
+    },
+    "span.changed": {
+      "description": "The payload of `span.changed`.",
+      "properties": {
+        "end_ms": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "span_id": {
+          "type": "integer"
+        },
+        "start_ms": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "end_ms",
+        "kind",
+        "span_id",
+        "start_ms",
+        "state"
+      ],
+      "type": "object"
+    },
+    "span.created": {
+      "description": "The payload of `span.created`.",
+      "properties": {
+        "end_ms": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "span_id": {
+          "type": "integer"
+        },
+        "start_ms": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "end_ms",
+        "kind",
+        "span_id",
+        "start_ms",
+        "state"
+      ],
+      "type": "object"
+    },
+    "subscription.awaiting": {
+      "description": "The payload of `subscription.awaiting`.",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "subscriber": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "name",
+        "subscriber"
+      ],
+      "type": "object"
+    },
+    "tag.created": {
+      "description": "The payload of `tag.created`.",
+      "properties": {
+        "colour": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "colour",
+        "name"
+      ],
+      "type": "object"
+    },
+    "tag.deleted": {
+      "description": "The payload of `tag.deleted`.",
+      "properties": {
+        "colour": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "colour",
+        "name"
+      ],
+      "type": "object"
+    },
+    "tag.updated": {
+      "description": "The payload of `tag.updated`.",
+      "properties": {
+        "colour": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "colour",
+        "name"
+      ],
+      "type": "object"
+    },
+    "task.change_proposed": {
+      "description": "The payload of `task.change_proposed`.",
+      "properties": {
+        "by": {},
+        "change": {},
+        "reason": {},
+        "state": {},
+        "task_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "task.completed": {
+      "description": "The payload of `task.completed`.",
+      "properties": {
+        "fields": {},
+        "from": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.confirmed": {
+      "description": "The payload of `task.confirmed`.",
+      "properties": {
+        "fields": {},
+        "from": {
+          "type": "string"
+        },
+        "new": {
+          "type": "boolean"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.deleted": {
+      "description": "The payload of `task.deleted`.",
+      "properties": {
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.dismissed": {
+      "description": "The payload of `task.dismissed`.",
+      "properties": {
+        "fields": {},
+        "from": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.link_decided": {
+      "description": "The payload of `task.link_decided`.",
+      "properties": {
+        "decided_by": {
+          "type": "string"
+        },
+        "link_id": {
+          "type": "integer"
+        },
+        "mention_id": {
+          "type": "null"
+        },
+        "rel": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "decided_by",
+        "link_id",
+        "mention_id",
+        "rel",
+        "score",
+        "state",
+        "task_id"
+      ],
+      "type": "object"
+    },
+    "task.link_proposed": {
+      "description": "The payload of `task.link_proposed`.",
+      "properties": {
+        "link_id": {
+          "type": "integer"
+        },
+        "mention_id": {
+          "type": "null"
+        },
+        "rel": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "link_id",
+        "mention_id",
+        "rel",
+        "score",
+        "state",
+        "task_id"
+      ],
+      "type": "object"
+    },
+    "task.linked": {
+      "description": "The payload of `task.linked`.",
+      "properties": {
+        "link_id": {
+          "type": "integer"
+        },
+        "mention_id": {
+          "type": "null"
+        },
+        "rel": {
+          "type": "string"
+        },
+        "score": {
+          "type": "null"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "link_id",
+        "mention_id",
+        "rel",
+        "score",
+        "state",
+        "task_id"
+      ],
+      "type": "object"
+    },
+    "task.merged": {
+      "description": "The payload of `task.merged`.",
+      "properties": {
+        "fields": {},
+        "from": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.reopened": {
+      "description": "The payload of `task.reopened`.",
+      "properties": {
+        "fields": {},
+        "from": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.suggested": {
+      "description": "The payload of `task.suggested`.",
+      "properties": {
+        "new": {
+          "type": "boolean"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "new",
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "task.updated": {
+      "description": "The payload of `task.updated`.",
+      "properties": {
+        "fields": {
+          "type": "array"
+        },
+        "from": {},
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recording_id",
+        "state",
+        "task_id",
+        "text"
+      ],
+      "type": "object"
+    },
+    "tls.created": {
+      "description": "The payload of `tls.created`.",
+      "properties": {
+        "ca_fingerprint": {},
+        "generation": {},
+        "names": {},
+        "next_pin": {},
+        "pin": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "tls.renewed": {
+      "description": "The payload of `tls.renewed`.",
+      "properties": {
+        "ca_fingerprint": {},
+        "generation": {},
+        "names": {},
+        "next_pin": {},
+        "pin": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "tls.rotated": {
+      "description": "The payload of `tls.rotated`.",
+      "properties": {
+        "ca_fingerprint": {},
+        "generation": {},
+        "names": {},
+        "next_pin": {},
+        "pin": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "token.created": {
+      "description": "The payload of `token.created`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "scopes": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "scopes"
+      ],
+      "type": "object"
+    },
+    "token.revoked": {
+      "description": "The payload of `token.revoked`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "translation.done": {
+      "description": "The payload of `translation.done`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "translation.failed": {
+      "description": "The payload of `translation.failed`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "translation.queued": {
+      "description": "The payload of `translation.queued`.",
+      "properties": {
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "type": "object"
+    },
+    "update.available": {
+      "description": "The payload of `update.available`.",
+      "properties": {
+        "current": {},
+        "latest": {},
+        "url": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "voice.acted": {
+      "description": "The payload of `voice.acted`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "payload_hash": {},
+        "recording_id": {
+          "type": "string"
+        },
+        "say": {
+          "type": "string"
+        },
+        "task_id": {
+          "type": "integer"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        },
+        "verb": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "op_id",
+        "recording_id",
+        "say",
+        "task_id",
+        "thread_id",
+        "turn",
+        "verb"
+      ],
+      "type": "object"
+    },
+    "voice.answered": {
+      "description": "The payload of `voice.answered`.",
+      "properties": {
+        "recording_id": {
+          "type": "string"
+        },
+        "reply_text": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "integer"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "transcript": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recording_id",
+        "reply_text",
+        "route",
+        "sources",
+        "thread_id",
+        "transcript",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "voice.audio_made": {
+      "description": "The payload of `voice.audio_made`.",
+      "properties": {
+        "ai_generated": {},
+        "device": {},
+        "fallback": {},
+        "recording_id": {},
+        "thread_id": {},
+        "turn": {},
+        "voice": {},
+        "voice_model": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "voice.cleared": {
+      "description": "The payload of `voice.cleared`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "null"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "voice_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "person_id",
+        "recording_id",
+        "voice_id"
+      ],
+      "type": "object"
+    },
+    "voice.confirmation_requested": {
+      "description": "The payload of `voice.confirmation_requested`.",
+      "properties": {
+        "expires_at": {},
+        "kind": {},
+        "outward": {},
+        "payload_hash": {},
+        "recording_id": {},
+        "say": {},
+        "thread_id": {},
+        "turn": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "voice.confirmed": {
+      "description": "The payload of `voice.confirmed`.",
+      "properties": {
+        "approved": {},
+        "kind": {},
+        "payload_hash": {},
+        "reason": {},
+        "recording_id": {},
+        "source": {},
+        "thread_id": {},
+        "transcript": {},
+        "turn": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "voice.created": {
+      "description": "The payload of `voice.created`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "voice_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "person_id",
+        "recording_id",
+        "voice_id"
+      ],
+      "type": "object"
+    },
+    "voice.failed": {
+      "description": "The payload of `voice.failed`.",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "say": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "message",
+        "reason",
+        "recording_id",
+        "say",
+        "thread_id",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "voice.lease_changed": {
+      "description": "The payload of `voice.lease_changed`.",
+      "properties": {
+        "lease_id": {
+          "type": "string"
+        },
+        "no_room": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lease_id",
+        "reason",
+        "recording_id",
+        "state",
+        "thread_id"
+      ],
+      "type": "object"
+    },
+    "voice.named": {
+      "description": "The payload of `voice.named`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "voice_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "person_id",
+        "recording_id",
+        "voice_id"
+      ],
+      "type": "object"
+    },
+    "voice.removed": {
+      "description": "The payload of `voice.removed`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "null"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "voice_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "person_id",
+        "recording_id",
+        "voice_id"
+      ],
+      "type": "object"
+    },
+    "voice.reply_ready": {
+      "description": "The payload of `voice.reply_ready`.",
+      "properties": {
+        "audio_parts": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "reply_text": {
+          "type": "string"
+        },
+        "route": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "audio_parts",
+        "recording_id",
+        "reply_text",
+        "route",
+        "thread_id",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "voice.sentence": {
+      "description": "The payload of `voice.sentence`.",
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "recording_id",
+        "text",
+        "thread_id",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "voice.skipped": {
+      "description": "The payload of `voice.skipped`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "null"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "voice_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "person_id",
+        "recording_id",
+        "voice_id"
+      ],
+      "type": "object"
+    },
+    "voice.thread_closed": {
+      "description": "The payload of `voice.thread_closed`.",
+      "properties": {
+        "closed_by": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "turns": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "closed_by",
+        "recording_id",
+        "thread_id",
+        "turns"
+      ],
+      "type": "object"
+    },
+    "voice.thread_started": {
+      "description": "The payload of `voice.thread_started`.",
+      "properties": {
+        "access": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "device": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "relay": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "access",
+        "action",
+        "device",
+        "mode",
+        "recording_id",
+        "relay",
+        "thread_id"
+      ],
+      "type": "object"
+    },
+    "voice.turn_received": {
+      "description": "The payload of `voice.turn_received`.",
+      "properties": {
+        "duration_ms": {
+          "type": "integer"
+        },
+        "language": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "transcript": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "duration_ms",
+        "language",
+        "recording_id",
+        "thread_id",
+        "transcript",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "voice.unskipped": {
+      "description": "The payload of `voice.unskipped`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "person_id": {
+          "type": "null"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "voice_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "person_id",
+        "recording_id",
+        "voice_id"
+      ],
+      "type": "object"
+    },
+    "voice.withheld": {
+      "description": "The payload of `voice.withheld`.",
+      "properties": {
+        "classes": {
+          "type": "array"
+        },
+        "kinds": {
+          "type": "array"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "thread_id": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "classes",
+        "kinds",
+        "recording_id",
+        "thread_id",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "voices.profile_updated": {
+      "description": "The payload of `voices.profile_updated`.",
+      "properties": {
+        "exemplars": {
+          "type": "integer"
+        },
+        "person_id": {
+          "type": "integer"
+        },
+        "prints": {
+          "type": "integer"
+        },
+        "usable": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "exemplars",
+        "person_id",
+        "prints",
+        "usable"
+      ],
+      "type": "object"
+    },
+    "webhook.test": {
+      "description": "The payload of `webhook.test`.",
+      "properties": {
+        "sample": {
+          "type": "boolean"
+        },
+        "subscriber": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sample",
+        "subscriber"
+      ],
+      "type": "object"
+    },
+    "workflow.approval_decided": {
+      "description": "The payload of `workflow.approval_decided`.",
+      "properties": {
+        "approved": {},
+        "run_id": {},
+        "title": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.approval_needed": {
+      "description": "The payload of `workflow.approval_needed`.",
+      "properties": {
+        "run_id": {},
+        "title": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.deleted": {
+      "description": "The payload of `workflow.deleted`.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.depth_limit": {
+      "description": "The payload of `workflow.depth_limit`.",
+      "properties": {
+        "depth": {},
+        "event": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.drafted": {
+      "description": "The payload of `workflow.drafted`.",
+      "properties": {
+        "permissions": {},
+        "step_count": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.enabled": {
+      "description": "The payload of `workflow.enabled`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "label",
+        "name",
+        "op_id",
+        "version",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.limit_reached": {
+      "description": "The payload of `workflow.limit_reached`.",
+      "properties": {
+        "count": {},
+        "limit": {},
+        "max": {},
+        "message": {},
+        "run_id": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.notified": {
+      "description": "The payload of `workflow.notified`.",
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "via": {
+          "type": "array"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message",
+        "run_id",
+        "title",
+        "via",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.restored": {
+      "description": "The payload of `workflow.restored`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "label",
+        "name",
+        "op_id",
+        "version",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.run_finished": {
+      "description": "The payload of `workflow.run_finished`.",
+      "properties": {
+        "depth": {
+          "type": "integer"
+        },
+        "error": {
+          "type": "string"
+        },
+        "rerun_of": {
+          "type": "null"
+        },
+        "run_id": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "integer"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "trigger_kind": {
+          "type": "string"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "depth",
+        "error",
+        "rerun_of",
+        "run_id",
+        "state",
+        "steps",
+        "summary",
+        "trigger",
+        "trigger_kind",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.run_paused": {
+      "description": "The payload of `workflow.run_paused`.",
+      "properties": {
+        "path": {},
+        "run_id": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.run_resumed": {
+      "description": "The payload of `workflow.run_resumed`.",
+      "properties": {
+        "item_index": {},
+        "path": {},
+        "reason": {},
+        "rerun_of": {},
+        "reused": {},
+        "run_id": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.run_skipped": {
+      "description": "The payload of `workflow.run_skipped`.",
+      "properties": {
+        "event": {},
+        "key": {},
+        "mode": {},
+        "reason": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.run_started": {
+      "description": "The payload of `workflow.run_started`.",
+      "properties": {
+        "rerun_of": {
+          "type": "null"
+        },
+        "run_id": {
+          "type": "integer"
+        },
+        "state": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "trigger_kind": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rerun_of",
+        "run_id",
+        "state",
+        "trigger",
+        "trigger_kind",
+        "version",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.saved": {
+      "description": "The payload of `workflow.saved`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "op_id": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "label",
+        "name",
+        "op_id",
+        "version",
+        "workflow_id"
+      ],
+      "type": "object"
+    },
+    "workflow.step_failed": {
+      "description": "The payload of `workflow.step_failed`.",
+      "properties": {
+        "attempt": {},
+        "error_kind": {},
+        "item_index": {},
+        "message": {},
+        "next_try_at": {},
+        "path": {},
+        "run_id": {},
+        "step": {},
+        "workflow_id": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "workflow.undone": {
+      "description": "The payload of `workflow.undone`.",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        },
+        "workflow_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "enabled",
+        "label",
+        "name",
+        "version",
+        "workflow_id"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The envelope and the payload of each event type the server writes.",
+  "title": "Texzel events"
+}

@@ -1,0 +1,10 @@
+texzel-ext
+Copyright (c) 2026 Sajid Ahamed
+
+texzel-ext is free software under the Apache License, Version 2.0. The full text is in LICENSE.
+
+The sample events and the Tiny Todo example project use made up names and addresses (Alice, Priya, example hosts). See CREDITS.md for the packages it uses.
+
+texzel-ext contains no code from Omi or from any earlier fork. It was written for Texzel.
+
+Contributions are accepted under the CLA (CLA.md). The name Texzel and the logo are not open licensed and follow TRADEMARKS.md. Do not use them to name a product or a fork.

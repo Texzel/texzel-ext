@@ -1,0 +1,30 @@
+# texzel-extension.yaml
+schema: 1
+id: io.github.alice.tinytodo
+name: Tiny Todo
+version: 0.1.0
+summary: Sends your confirmed tasks to Tiny Todo, and marks them done when you finish them there.
+kind: code
+texzel: ">=0.2"
+author: {name: Alice, url: "https://github.com/alice"}
+licence: Apache-2.0
+source: https://github.com/alice/texzel-tinytodo
+entry: tinytodo:ext
+connector:
+  does: Tasks both ways
+  sync: [tasks]
+settings:
+  list:
+    type: string
+    title: List
+    help: The Tiny Todo list that gets your tasks.
+    options: true
+    required: true
+auth:
+  type: api_key
+  label: API key
+  help: In Tiny Todo, open Settings, then API, then Make a key.
+  inject: {host: api.tinytodo.example, header: Authorization, format: "Bearer {secret}"}
+permissions:
+  data: [tasks:read, tasks:write]
+  network: [api.tinytodo.example]

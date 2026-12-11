@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "fillers:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"batch_id": 2, "done": 2, "eta_s": 0, "failed": [], "failed_count": 0, "include_all": true, "state": "stopped", "total": 4}, "replay": false, "type": "fillers.stopped", "v": 1}, "name": "default"}

@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "device:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"device_id": "omi-7", "kid_d": "0123abcd", "kid_s": "0123abcd", "label": "Omi DK2 now seals its audio"}, "replay": false, "type": "device.security_enrolled", "v": 1}, "name": "default"}

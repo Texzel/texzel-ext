@@ -1,0 +1,12 @@
+# Two made up values look like keys to gitleaks. Both are samples, not secrets.
+#  * a placeholder hash (0123456789abcdef repeated) in the sample events
+#  * the public minisign key in the example index file of tests/test_ext_sdk.py
+[extend]
+useDefault = true
+
+[allowlist]
+description = "sample values"
+regexes = [
+  '''(0123456789abcdef){4}''',
+  '''RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3''',
+]

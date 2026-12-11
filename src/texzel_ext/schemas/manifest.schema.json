@@ -1,0 +1,582 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://texzel.com/schemas/extension-manifest/1.json",
+  "title": "Texzel extension manifest",
+  "description": "The file texzel-extension.yaml at the root of every Texzel extension. YAML or JSON. This schema is the source of truth for docs/extensions/manifest.md. The server serves the same file at /api/v1/schema/manifest.json.",
+  "x-texzel-risk": {
+    "description": "Metadata, not a manifest field. Texzel computes the risk level of a version from its permissions: the highest level of any rule that applies. The author never sets it, and a manifest that has a risk field is refused. This object must equal the table in permissions.md, and tools/ext_docs_check.py checks that it does. The keys are the permission names. data scopes use their own name.",
+    "levels": ["safe", "moderate", "extreme"],
+    "rule": "highest",
+    "permissions": {
+      "recordings:read": "safe",
+      "tasks:read": "safe",
+      "tasks:write": "safe",
+      "events:read": "safe",
+      "calendar:read": "safe",
+      "notices": "safe",
+      "calendar:write": "moderate",
+      "oauth_device": "moderate",
+      "vault:write": "moderate",
+      "workflows:read": "safe",
+      "uploads:write": "safe",
+      "unconfirmed_tasks": "safe",
+      "network": "safe",
+      "devices:read": "safe",
+      "appdata:read": "safe",
+      "device:haptic": "safe",
+      "device:tone": "safe",
+      "device:store.large": "safe",
+      "recordings:write": "moderate",
+      "images:read": "moderate",
+      "images:write": "moderate",
+      "tier:system": "moderate",
+      "device:camera": "moderate",
+      "device:mic": "moderate",
+      "device:background": "moderate",
+      "transcript:read": "moderate",
+      "audio:read": "moderate",
+      "instruction:read": "moderate",
+      "network:settings": "moderate",
+      "kind:remote": "moderate",
+      "background": "moderate",
+      "hooks": "moderate",
+      "network_any": "extreme",
+      "credentials.direct": "extreme",
+      "limits": "extreme"
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "version", "summary", "kind", "texzel", "author", "permissions"],
+  "properties": {
+    "schema": {
+      "description": "The version of this manifest format. Always 1.",
+      "const": 1
+    },
+    "id": {
+      "description": "The unique id of the extension. Lowercase letters, digits and hyphens, in parts joined by dots. Texzel's own extensions use one part (todoist). Every other extension starts with a domain or code host name that the author controls, in reverse order (io.github.alice.tinytodo). The id never changes.",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"
+    },
+    "name": {
+      "description": "The name the owner sees in Settings, Extensions.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "version": {
+      "description": "The version of the extension, as Semantic Versioning 2.0.0 (1.2.0, 0.3.1-beta.1).",
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "summary": {
+      "description": "One sentence that says what the extension does, in plain words. It shows in the catalog list.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "description": {
+      "description": "A longer text for the extension's catalog page. Markdown.",
+      "type": "string",
+      "maxLength": 4000
+    },
+    "does": {
+      "description": "Short lines for the extension's page, under What it does. The author writes them. The permission screen stays the owner's source of truth.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {"type": "string", "minLength": 1, "maxLength": 160}
+    },
+    "cannot": {
+      "description": "Short lines for the extension's page, under What it cannot do. The author writes them. The permission screen stays the owner's source of truth.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {"type": "string", "minLength": 1, "maxLength": 160}
+    },
+    "changelog": {
+      "description": "What changed in the last 3 versions, newest first. It shows on the extension's page.",
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "date", "text"],
+        "properties": {
+          "version": {"type": "string", "maxLength": 40},
+          "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+          "text": {"type": "string", "minLength": 1, "maxLength": 240}
+        }
+      }
+    },
+    "kind": {
+      "description": "no-code: templates and workflows only. remote: the author hosts it, and Texzel sends signed requests to its url. code: a Python package that Texzel runs in the extension runtime.",
+      "enum": ["no-code", "remote", "code"]
+    },
+    "texzel": {
+      "description": "The Texzel server versions this extension works with, as a PEP 440 version specifier (>=0.2, >=0.2,<2).",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "tier": {
+      "description": "standard (the default) or system. A System Extension may also fill the web UI slots and, later, the stage points of the pipelines. The tier adds places to plug in. It adds no data access: the permissions still decide that. In the catalog a System Extension must be Verified.",
+      "enum": ["standard", "system"],
+      "default": "standard"
+    },
+    "requires": {
+      "description": "What the extension needs from Texzel, the clients and the devices. Texzel installs it only when every api range is offered. A part for a client that is too old is not sent to that client. device says which device clusters and features it needs (required) or likes (optional). A device without a required one never gets the extension's device parts, and the Device page says why.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "api": {
+          "description": "The version of each API surface, as a caret range of the major version (^1).",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "events": {"$ref": "#/$defs/apiRange"},
+            "pipeline": {"$ref": "#/$defs/apiRange"},
+            "ui": {"$ref": "#/$defs/apiRange"},
+            "device": {"$ref": "#/$defs/apiRange"}
+          }
+        },
+        "clients": {
+          "description": "The oldest client that may get a part of this extension, as a PEP 440 version specifier (>=0.6).",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "tray": {"type": "string", "minLength": 2, "maxLength": 40},
+            "mobile": {"type": "string", "minLength": 2, "maxLength": 40}
+          }
+        },
+        "device": {
+          "description": "Device clusters and features. Write a cluster (display), a feature (camera.still) or alternatives (buttons|touch). The clusters are in docs/extensions/device-profiles.md.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "required": {"$ref": "#/$defs/clusterRefs"},
+            "optional": {"$ref": "#/$defs/clusterRefs"}
+          }
+        }
+      }
+    },
+    "parts": {
+      "description": "What the package adds besides its server code: views on the other surfaces, Wearable Apps and actions that a device button can start. One package, one version, one consent screen.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "surfaces": {
+          "description": "Declarative views that each client draws with its own widgets. A button in a view calls a server action. The web slots are for System Extensions only.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["target", "view"],
+            "properties": {
+              "target": {"enum": ["tray.menu", "mobile.home.card", "web.chat.attachment", "web.recording.panel", "web.memo.panel", "web.settings.section", "client.reply"]},
+              "view": {"description": "A path inside the package to the view file.", "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.(yaml|yml|json)$"}
+            }
+          }
+        },
+        "wearable": {
+          "description": "Wearable Apps: small programs that run on the device. Each is matched to the device's clusters at install time.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {"$ref": "#/$defs/wearablePart"}
+        },
+        "device_actions": {
+          "description": "Actions that the owner may map to a button press on a device. The device copies only the action id. The extension's own action does the work on the server.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "action"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$"},
+              "label": {"description": "The name on the Buttons screen. Sentence case.", "type": "string", "minLength": 1, "maxLength": 40},
+              "action": {"description": "The id of an entry in actions that runs when the button is pressed.", "type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$"},
+              "requires": {"$ref": "#/$defs/clusterRefs"},
+              "classes": {"description": "The highest data class that the action may show on the device. Secret never goes to a device.", "type": "array", "uniqueItems": true, "items": {"enum": ["normal", "sensitive"]}}
+            }
+          }
+        }
+      }
+    },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "maxLength": 80},
+        "url": {"type": "string", "format": "uri", "pattern": "^https://"},
+        "email": {"type": "string", "format": "email"}
+      }
+    },
+    "licence": {
+      "description": "The licence of the extension, as an SPDX identifier (Apache-2.0, MIT). The catalog asks for one.",
+      "type": "string",
+      "maxLength": 64
+    },
+    "source": {
+      "description": "The address of the source code. The catalog asks for one. An extension with an Extreme permission must have it, and must have an open source licence. The index checks both. The install screen links to the exact commit or tag of the signed version, not to this address.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "homepage": {"type": "string", "format": "uri", "pattern": "^https://"},
+    "icon": {
+      "description": "A path inside the package to a square PNG or SVG, 256 by 256 pixels or more.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_./-]+\\.(png|svg)$"
+    },
+    "entry": {
+      "description": "Code extensions only. The Python object that is the extension, as module:name.",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "url": {
+      "description": "Remote extensions only. The base address that Texzel sends requests to. It must use https.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "contents": {
+      "description": "No-code extensions only. Paths inside the package to template files and workflow files.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "templates": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.md$"}, "maxItems": 50, "uniqueItems": true},
+        "workflows": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.(yaml|yml|json)$"}, "maxItems": 50, "uniqueItems": true}
+      },
+      "minProperties": 1
+    },
+    "events": {
+      "description": "The events the extension receives, by type. A type may end in .* for every type of one object (task.*). The value is the event version, or an object with the version and a filter.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z_]+(\\.[a-z_]+)*(\\.\\*)?$"},
+      "additionalProperties": {
+        "oneOf": [
+          {"type": "integer", "minimum": 1},
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["v"],
+            "properties": {
+              "v": {"type": "integer", "minimum": 1},
+              "where": {
+                "description": "Payload fields that must match: a value, a glob or a list of them (the bus filter).",
+                "type": "object",
+                "additionalProperties": {"type": ["string", "number", "boolean", "array"]}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "hooks": {
+      "description": "Code extensions at the Verified level only. The before hook points the extension answers.",
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["point"],
+        "properties": {
+          "point": {"enum": ["export.before", "task.before_send", "prompt.before_send", "notification.before_send", "recording.before_process", "recording.before_store", "transcript.before_store"]},
+          "fields": {
+            "description": "The top level payload keys the extension may change. Empty means it may only allow or stop.",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^[a-z_]+$"},
+            "uniqueItems": true,
+            "default": []
+          },
+          "priority": {"description": "Lower runs first.", "type": "integer", "minimum": 1, "maximum": 1000, "default": 100},
+          "budget_ms": {"description": "The time the hook may take. At most 300 at most points, 2000 at recording.before_store and 60000 at transcript.before_store.", "type": "integer", "minimum": 10, "maximum": 60000, "default": 300}
+        }
+      }
+    },
+    "actions": {
+      "description": "Remote and code extensions. Actions that a workflow step can use.",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "effect"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,40}$"},
+          "label": {"description": "The step title in the workflow editor. A verb and an object, sentence case.", "type": "string", "minLength": 1, "maxLength": 60},
+          "summary": {"description": "What the step does, in the present tense.", "type": "string", "maxLength": 200},
+          "effect": {
+            "description": "internal: changes only Texzel. owner_private: writes to the owner's own account at another service. outward: reaches another person or an outside address.",
+            "enum": ["internal", "owner_private", "outward"]
+          },
+          "inputs": {"description": "A JSON Schema (draft 2020-12) of type object for the step's inputs.", "type": "object"},
+          "output": {"description": "A JSON Schema (draft 2020-12) of type object for what the action returns.", "type": "object"},
+          "sample": {"description": "The output a test run returns in place of a real call. It must match output.", "type": "object"}
+        }
+      }
+    },
+    "connector": {
+      "description": "Remote and code extensions. Present when the extension links an outside service. It then shows on Settings, Connectors.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["does"],
+      "properties": {
+        "does": {"description": "What it does, in a few words (Tasks both ways).", "type": "string", "minLength": 1, "maxLength": 40},
+        "sync": {"description": "What Texzel keeps in step with the service. tasks: the extension implements TaskConnector.", "type": "array", "items": {"enum": ["tasks"]}, "uniqueItems": true, "default": []},
+        "calendar": {"description": "true: the extension implements CalendarSource and gives calendar events.", "type": "boolean", "default": false},
+        "multiple": {"description": "true: the owner may add more than one connection (two accounts).", "type": "boolean", "default": false}
+      }
+    },
+    "settings": {
+      "description": "The settings form. Each key is a setting name, and its value says how the field looks and what it takes.",
+      "type": "object",
+      "maxProperties": 30,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,40}$"},
+      "additionalProperties": {"$ref": "#/$defs/setting"}
+    },
+    "auth": {
+      "description": "Code extensions only. How the owner signs in to the outside service. Texzel runs the sign in and keeps the secret.",
+      "$ref": "#/$defs/auth"
+    },
+    "permissions": {
+      "description": "What the extension may do. The owner sees each item in plain words before install.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data"],
+      "properties": {
+        "data": {
+          "description": "The API scopes of the extension's token.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["recordings:read", "transcript:read", "audio:read", "recordings:write", "tasks:read", "tasks:write", "events:read", "instruction:read", "calendar:read", "calendar:write", "vault:write", "workflows:read", "uploads:write", "devices:read", "images:read", "images:write", "appdata:read"]}
+        },
+        "network": {
+          "description": "Code extensions only. The exact host names the extension may connect to. No wildcards, no IP addresses, no ports. {settings.<name>} stands for the host of a url setting that the owner types, for a service the owner hosts.",
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 20,
+          "items": {"$ref": "#/$defs/host"}
+        },
+        "unconfirmed_tasks": {
+          "description": "true: the extension also receives events of tasks that the owner has not confirmed yet.",
+          "type": "boolean",
+          "default": false
+        },
+        "background": {
+          "description": "Code extensions only. true: the extension may run when no event or call is waiting, for example on a timer. Moderate.",
+          "type": "boolean",
+          "default": false
+        },
+        "oauth_device": {
+          "description": "true: Texzel signs in to the service for the extension with a device code (auth.type oauth2_device), and keeps and renews the tokens, sealed. The extension never sees a token. Moderate. It needs auth.type oauth2_device and a setting client_id.",
+          "type": "boolean",
+          "default": false
+        },
+        "notices": {
+          "description": "true: the extension may put a notice in the owner's Activity with ctx.notice(title, message). Safe. The notice has the name of the extension on it, and the server keeps at most 5 for each call.",
+          "type": "boolean",
+          "default": false
+        },
+        "network_any": {
+          "description": "Code extensions only. true: the extension may connect to any host on the internet. Extreme. It needs source and an open source licence.",
+          "type": "boolean",
+          "default": false
+        },
+        "credentials": {
+          "description": "Code extensions only. Extreme. direct lists the hosts whose raw sign in tokens the extension may read. Every host must also be in network. A server setting switches this off by default, and only Verified extensions may use it. See settings-and-secrets.md.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["direct"],
+          "properties": {
+            "direct": {
+              "type": "array",
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {"$ref": "#/$defs/host"}
+            }
+          }
+        },
+        "limits": {
+          "description": "Code extensions only. Extreme. Higher limits than the default 256 MB of memory and a fair share of CPU.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "memory_mb": {"type": "integer", "minimum": 257, "maximum": 1024},
+            "cpu": {"description": "high: more than a fair share. The Texzel pipeline still goes first.", "enum": ["high"]}
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "code"}}},
+      "then": {"required": ["entry"], "not": {"anyOf": [{"required": ["url"]}, {"required": ["contents"]}]}}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "remote"}}},
+      "then": {
+        "required": ["url"],
+        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["contents"]}, {"required": ["hooks"]}, {"required": ["auth"]}]},
+        "properties": {"permissions": {"not": {"anyOf": [{"required": ["network"]}, {"required": ["network_any"]}, {"required": ["credentials"]}, {"required": ["limits"]}, {"required": ["background"]}]}}}
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "no-code"}}},
+      "then": {
+        "required": ["contents"],
+        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["url"]}, {"required": ["hooks"]}, {"required": ["actions"]}, {"required": ["connector"]}, {"required": ["auth"]}, {"required": ["events"]}]},
+        "properties": {"permissions": {"not": {"anyOf": [{"required": ["network"]}, {"required": ["network_any"]}, {"required": ["credentials"]}, {"required": ["limits"]}, {"required": ["background"]}]}}}
+      }
+    },
+    {
+      "if": {
+        "required": ["permissions"],
+        "properties": {
+          "permissions": {
+            "anyOf": [
+              {"required": ["network_any"], "properties": {"network_any": {"const": true}}},
+              {"required": ["credentials"]},
+              {"required": ["limits"]}
+            ]
+          }
+        }
+      },
+      "then": {"required": ["source", "licence"]}
+    }
+  ],
+  "$defs": {
+    "apiRange": {
+      "description": "A caret range of an API major version. ^1 means version 1.",
+      "type": "string",
+      "pattern": "^\\^[1-9][0-9]{0,2}$"
+    },
+    "clusterRef": {
+      "description": "A device cluster (display), a cluster feature (camera.still) or alternatives of them (buttons|touch). One alternative is enough.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_.]*(\\|[a-z][a-z0-9_.]*)*$"
+    },
+    "clusterRefs": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 20,
+      "items": {"$ref": "#/$defs/clusterRef"}
+    },
+    "dataClass": {"enum": ["normal", "sensitive", "secret"]},
+    "wearablePart": {
+      "description": "One Wearable App. action: no screen, a trigger runs a list of actions, on every wearable. glance: one card. app: several screens.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "api"],
+      "properties": {
+        "id": {"type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9][a-z0-9-]*(\\.[a-z0-9][a-z0-9-]*)*$"},
+        "type": {"enum": ["action", "glance", "app"]},
+        "api": {"description": "The host API major revision that the app is written for. A device or a server with another major revision refuses it.", "type": "integer", "minimum": 1},
+        "requires": {"description": "Hard. A device without one of these never gets the app.", "$ref": "#/$defs/clusterRefs"},
+        "uses": {"description": "Soft. Where one is missing the action is skipped, or a script asks texzel.has(name).", "$ref": "#/$defs/clusterRefs"},
+        "permissions": {
+          "description": "Device permissions (camera, mic, haptic, tone, background, store.large) and the collections the app may read or write on the device (data:todos:read).",
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 20,
+          "items": {"type": "string", "pattern": "^(camera|mic|haptic|tone|background|store\\.large|data:[a-z][a-z0-9_]{0,30}:(read|write))$"}
+        },
+        "collections": {"description": "The working set that the server keeps on the device, by collection name.", "type": "object", "maxProperties": 12, "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,30}$"}, "additionalProperties": {"type": "object"}},
+        "fields": {
+          "description": "Every field that may cross the radio link, with its data class. A secret field never goes to a device. A sensitive field goes only when the owner allows it for that device.",
+          "type": "object",
+          "maxProperties": 40,
+          "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,40}$"},
+          "additionalProperties": {"$ref": "#/$defs/dataClass"}
+        },
+        "screens": {"description": "A path inside the package to the screens file, or an object of name to path.", "oneOf": [{"type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.json$"}, {"type": "object", "maxProperties": 12, "additionalProperties": {"type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.json$"}}]},
+        "variants": {
+          "description": "A layout file for each screen class, most specific first. With no match the widget kit adapts the default layout.",
+          "type": "object",
+          "propertyNames": {"pattern": "^(round|rect|mono|none)(\\.(large|medium|small))?$"},
+          "additionalProperties": {"type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.json$"}
+        },
+        "script": {"description": "A path inside the package to app.js. JavaScript source only, never bytecode.", "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.js$"},
+        "triggers": {"type": "array", "maxItems": 40, "items": {"type": "object"}},
+        "actions": {"type": "array", "maxItems": 40, "items": {"type": ["object", "string"]}},
+        "moments": {"type": "object", "maxProperties": 12},
+        "input": {"type": "object", "maxProperties": 3, "propertyNames": {"enum": ["buttons", "wheel", "touch"]}},
+        "rules": {"type": "array", "maxItems": 40, "items": {"type": "object"}}
+      }
+    },
+    "host": {
+      "description": "A host name such as api.todoist.com, or {settings.<name>} for the host of a url setting.",
+      "type": "string",
+      "anyOf": [
+        {"pattern": "^(?!-)[a-z0-9-]{1,63}(?<!-)(\\.(?!-)[a-z0-9-]{1,63}(?<!-))+$"},
+        {"pattern": "^\\{settings\\.[a-z][a-z0-9_]{0,40}\\}$"}
+      ]
+    },
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "title"],
+      "properties": {
+        "type": {"enum": ["string", "integer", "number", "boolean"]},
+        "title": {"description": "The field label.", "type": "string", "minLength": 1, "maxLength": 60},
+        "help": {"description": "One line under the field.", "type": "string", "maxLength": 200},
+        "group": {"description": "The heading that the field sits under in the form. Fields with the same group stay together, in the order of the settings.", "type": "string", "maxLength": 40},
+        "default": {"type": ["string", "number", "integer", "boolean"]},
+        "required": {"type": "boolean", "default": false},
+        "enum": {"description": "A fixed list of values. The form shows a menu.", "type": "array", "minItems": 1, "items": {"type": ["string", "number", "integer"]}},
+        "options": {"description": "true: the form asks the extension for the list of values (Texzel calls the options handler).", "type": "boolean", "default": false},
+        "secret": {"description": "true: Texzel seals the value and shows only its last 4 characters. The extension can read it.", "type": "boolean", "default": false},
+        "format": {"enum": ["url", "email", "date", "time", "multiline"]},
+        "min": {"type": "number"},
+        "max": {"type": "number"},
+        "pattern": {"type": "string"}
+      },
+      "not": {"required": ["enum", "options"]}
+    },
+    "inject": {
+      "description": "The egress proxy adds the secret to every request to this host. The extension never sees the secret.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host", "header", "format"],
+      "properties": {
+        "host": {"$ref": "#/$defs/host"},
+        "header": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$"},
+        "format": {"description": "The header value. {secret} is the API key or the access token. For basic, {basic} is base64 of user:password.", "type": "string", "pattern": "\\{(secret|basic)\\}"}
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["none", "api_key", "basic", "oauth2", "oauth2_device"]},
+        "label": {"description": "The field label in the sign in dialog (API token).", "type": "string", "maxLength": 60},
+        "help": {"description": "Where the owner finds the key, or how to make the app registration.", "type": "string", "maxLength": 400},
+        "inject": {"$ref": "#/$defs/inject"},
+        "authorize_url": {"type": "string", "pattern": "^https://"},
+        "token_url": {"type": "string", "pattern": "^https://"},
+        "device_url": {"type": "string", "pattern": "^https://"},
+        "scopes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "client": {"description": "owner: the owner registers their own app and pastes its client id (and secret). This is the only choice in schema 1.", "const": "owner", "default": "owner"}
+      },
+      "allOf": [
+        {"if": {"properties": {"type": {"const": "none"}}}, "then": {"not": {"required": ["inject"]}}},
+        {"if": {"properties": {"type": {"enum": ["api_key", "basic"]}}}, "then": {"required": ["inject"]}},
+        {"if": {"properties": {"type": {"const": "oauth2"}}}, "then": {"required": ["authorize_url", "token_url", "inject"]}},
+        {"if": {"properties": {"type": {"const": "oauth2_device"}}}, "then": {"required": ["device_url", "token_url", "inject"]}}
+      ]
+    }
+  }
+}

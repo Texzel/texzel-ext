@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "1:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"error": "The vault cannot be written to: Permission denied", "kind": "recording", "recording_id": "r1"}, "replay": false, "type": "obsidian.write_pending", "v": 1}, "name": "default"}

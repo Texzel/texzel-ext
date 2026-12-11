@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "mention:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"kind": "person", "mention_id": 1, "recording_id": "r1", "refers_span_id": null, "score": 0.9, "text": "Priya"}, "replay": false, "type": "mention.source_resolved", "v": 1}, "name": "default"}

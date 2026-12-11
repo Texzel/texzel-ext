@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "job:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"chunk_id": null, "class": "normal", "kind": "transcribe", "rank": 2, "recording_id": "r1"}, "replay": false, "type": "job.queued", "v": 1}, "name": "default"}

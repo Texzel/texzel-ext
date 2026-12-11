@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "relay:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"app": "zoom", "relay_id": "tray-1", "since_ms": 1}, "replay": false, "type": "capture.hint", "v": 1}, "name": "default"}

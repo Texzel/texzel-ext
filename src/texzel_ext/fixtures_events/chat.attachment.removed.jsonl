@@ -1,0 +1,1 @@
+{"event": {"actor": "system", "correlation_id": null, "entity": "attachment:1", "id": "01JDQ7Z3M2X8V5K0R9T4B6N1HC", "occurred_at": "2026-11-27T09:00:00+00:00", "payload": {"attachment_id": 1, "kind": "file", "name": "notes.txt", "size": 120}, "replay": false, "type": "chat.attachment.removed", "v": 1}, "name": "default"}

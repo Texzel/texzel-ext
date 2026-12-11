@@ -1,0 +1,423 @@
+"""The test harness (docs/extensions/testing.md, build contract J5 to J7): handlers run with no Texzel server and no network."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlsplit
+
+import httpx
+
+from . import fixtures, manifest as manifestlib, routes
+from .errors import BlockedHost, ExtError, NeedsSignIn, RateLimited, Refused, SchemaError, Timeout, TryAgain, UnexpectedRequest
+from .ext import VAULT_MAX_BYTES, Ctx, Extension, Log, State, TaskConnector, health_of, vault_path_ok
+from .models import CalendarEntry, CalendarEvent, Decision, Event, Health, Item, Items, Link, Option, Task
+from .protocol import _check, action_schemas
+from .fakedevice import FakeDeviceService  # noqa: F401 - re-exported for the tests of a sign in with a code
+from .signing import signed_request, test_keypair  # noqa: F401 - re-exported: the names testing.md gives
+
+__all__ = ["FakeDeviceService", "Harness", "Outcome", "SyncRig", "fixtures", "signed_request", "test_keypair", "UnexpectedRequest", "BlockedHost", "SchemaError"]
+__test__ = False  # this module has no tests for pytest to collect
+
+
+@dataclass
+class Outcome:
+    ok: bool = True
+    error: str | None = None  # try_again | rate_limited | needs_sign_in | refused | timeout
+    message: str = ""
+
+
+def _outcome_of(err: Exception) -> Outcome:
+    for cls, word in ((NeedsSignIn, "needs_sign_in"), (RateLimited, "rate_limited"), (Refused, "refused"), (Timeout, "timeout"), (TryAgain, "try_again")):
+        if isinstance(err, cls):
+            return Outcome(False, word, getattr(err, "message", "") or str(err))
+    return Outcome(False, "try_again", str(err))  # any other exception counts as TryAgain
+
+
+@dataclass
+class Call:
+    method: str
+    url: str
+    headers: dict
+    content: bytes
+
+    @property
+    def json(self):
+        return json.loads(self.content) if self.content else None
+
+
+class _Route:
+    def __init__(self, owner: "_Fake", method: str, url: str):
+        self.owner, self.method, self.url = owner, method, url
+        self.answers: list[httpx.Response] = []
+
+    def respond(self, status: int = 200, json=None, text: str = "", headers: dict | None = None):  # noqa: A002 - the name testing.md gives
+        kw: dict = {"headers": headers or {}}
+        if json is not None:
+            kw["json"] = json
+        else:
+            kw["content"] = text.encode()
+        self.answers.append(httpx.Response(status, **kw))
+        return self
+
+
+class _Fake:
+    """A table of fake answers: `get`, `post`, `put`, `patch` and `delete` make a route, and `respond` says what it gives."""
+
+    def __init__(self) -> None:
+        self.routes: list[_Route] = []
+        self.calls: list[Call] = []
+
+    def _route(self, method: str, url: str) -> _Route:
+        r = _Route(self, method, url)
+        self.routes.append(r)
+        return r
+
+    def get(self, url: str) -> _Route:
+        return self._route("GET", url)
+
+    def post(self, url: str) -> _Route:
+        return self._route("POST", url)
+
+    def put(self, url: str) -> _Route:
+        return self._route("PUT", url)
+
+    def patch(self, url: str) -> _Route:
+        return self._route("PATCH", url)
+
+    def delete(self, url: str) -> _Route:
+        return self._route("DELETE", url)
+
+    def match(self, request: httpx.Request) -> httpx.Response:
+        full = str(request.url)
+        base = full.split("?")[0]
+        for r in reversed(self.routes):  # a later route for the same address wins until its answers are used up
+            if r.method != request.method:
+                continue
+            if "?" in r.url:
+                if full != r.url:
+                    continue
+            elif base != r.url:
+                continue
+            if not r.answers:
+                continue
+            ans = r.answers[0] if len(r.answers) == 1 else r.answers.pop(0)
+            return ans
+        raise UnexpectedRequest(f"No answer was set for {request.method} {full}. Add h.http.{request.method.lower()}({full!r}).respond(...).")
+
+
+class Harness:
+    def __init__(self, ext: Extension, *, settings: dict | None = None, secrets: dict | None = None, state: dict | None = None,
+                 connection: dict | None = None, now: str = "2026-11-27T09:00:00+00:00", manifest: dict | None = None, root: Path | None = None):
+        self.ext = ext
+        self.manifest = manifest or self._find_manifest(root)
+        spec = self.manifest.get("settings") or {}
+        self.settings = {k: v["default"] for k, v in spec.items() if "default" in v} | (settings or {})
+        secrets = dict(secrets or {})
+        self.sign_in = secrets.pop("auth", None)
+        self.secrets = secrets
+        self.connection = SimpleNamespace(**(connection or {"id": "default", "name": self.manifest.get("name", "")}))
+        self.now = now
+        self.http, self.api = _Fake(), _Fake()
+        self.notices: list[tuple[str, str]] = []  # the notices of each handler that succeeded
+        self.vault_files: dict[str, str] = {}  # the vault folder of the fake API: path to text. `vault_set = False` makes the API answer 409
+        self.vault_set = True
+        self.last_idempotency_key = ""
+        self._state = State(state or {})
+        self._logs: list[tuple[str, str]] = []
+        self._seq = 0
+        self.scopes = set((self.manifest.get("permissions") or {}).get("data") or [])
+
+    # ----- set up -----
+    @staticmethod
+    def _find_manifest(root: Path | None) -> dict:
+        for base in [root or Path.cwd(), *(root or Path.cwd()).parents]:
+            if (base / manifestlib.FILE_NAME).is_file():
+                return manifestlib.load(base)
+        raise FileNotFoundError(f"Harness found no {manifestlib.FILE_NAME}. Run the tests from the project folder.")
+
+    def _hosts(self) -> set[str]:
+        out = set()
+        for h in (self.manifest.get("permissions") or {}).get("network") or []:
+            if h.startswith("{settings."):
+                val = self.settings.get(h[len("{settings."):-1], "")
+                if val:
+                    out.add((urlsplit(str(val)).hostname or "").lower())
+            else:
+                out.add(h.lower())
+        return out
+
+    def _client(self, fake: _Fake, kind: str) -> httpx.Client:
+        def handler(request: httpx.Request) -> httpx.Response:
+            host = (request.url.host or "").lower()
+            if kind == "http":
+                if host not in self._hosts() and not (self.manifest.get("permissions") or {}).get("network_any"):
+                    raise BlockedHost(f"{host} is not in permissions.network. The egress proxy would refuse this request.")
+                inj = (self.manifest.get("auth") or {}).get("inject") or {}
+                inj_host = inj.get("host", "").lower()
+                if inj_host.startswith("{settings."):  # the host of a url setting that the owner typed
+                    inj_host = (urlsplit(str(self.settings.get(inj_host[len("{settings."):-1], ""))).hostname or "").lower()
+                if inj and self.sign_in is not None and inj_host == host:
+                    secret = self.sign_in
+                    fmt = inj["format"].replace("{secret}", str(secret)).replace("{basic}", __import__("base64").b64encode(str(secret).encode()).decode())
+                    request.headers[inj["header"]] = fmt  # the harness acts as the proxy
+            else:
+                scope = routes.scope_for(request.method, request.url.path)
+                if scope is None or (scope and scope not in self.scopes):
+                    fake.calls.append(Call(request.method, str(request.url), dict(request.headers), request.content))
+                    return httpx.Response(403, json={"error": "missing_scope", "needs": scope or "owner"})
+                if request.url.path.startswith("/api/v1/vault/notes/"):
+                    fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+                    return self._vault_answer(request)
+            fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+            return fake.match(request)
+
+        return httpx.Client(transport=httpx.MockTransport(handler), base_url="https://texzel.test" if kind == "api" else "")
+
+    def _vault_answer(self, request: httpx.Request) -> httpx.Response:
+        """The vault routes of the server, on `self.vault_files`: the same path rules, 5 MB limit and answers (409 when no vault folder is set)."""
+        from urllib.parse import unquote
+        path = unquote(request.url.path[len("/api/v1/vault/notes/"):])
+        if not self.vault_set:
+            return httpx.Response(409, json={"error": "no_vault"})
+        if not vault_path_ok(path):
+            return httpx.Response(422, json={"error": "bad_path"})
+        if request.method == "GET":
+            return httpx.Response(200, json={"path": path, "text": self.vault_files[path]}) if path in self.vault_files else httpx.Response(404, json={"error": "not_found"})
+        if request.method == "PUT":
+            text = json.loads(request.content or b"{}").get("text")
+            if not isinstance(text, str) or len(text.encode()) > VAULT_MAX_BYTES:
+                return httpx.Response(422 if not isinstance(text, str) else 413, json={"error": "bad_text"})
+            self.vault_files[path] = text
+            return httpx.Response(200, json={"path": path})
+        if self.vault_files.pop(path, None) is None:
+            return httpx.Response(404, json={"error": "not_found"})
+        return httpx.Response(200, json={"path": path})
+
+    def _ctx(self, key: str = "") -> Ctx:
+        self._seq += 1
+        self.last_idempotency_key = key or f"test:{self._seq}"
+        ctx = Ctx(settings=dict(self.settings), secrets=dict(self.secrets), state=State(self._state.data), http=self._client(self.http, "http"), api=self._client(self.api, "api"),
+                  log=Log(), idempotency_key=self.last_idempotency_key, connection=self.connection,
+                  extension=SimpleNamespace(id=self.manifest["id"], version=self.manifest["version"]),
+                  server=SimpleNamespace(url="https://texzel.test", host="texzel.test", version="0.2.0"))
+        ctx.notices_allowed = bool((self.manifest.get("permissions") or {}).get("notices"))
+        return ctx
+
+    def _commit(self, ctx: Ctx, ok: bool) -> None:
+        self._logs.extend(ctx.log.lines)
+        if ok:
+            self.notices.extend(ctx.notices)
+        if ok and ctx.state.dirty:
+            self._state = State(ctx.state.data)
+
+    # ----- views -----
+    @property
+    def state(self) -> dict:
+        return dict(self._state.data)
+
+    @property
+    def logs(self) -> list[tuple[str, str]]:
+        return list(self._logs)
+
+    # ----- events -----
+    def event(self, type: str, fixture: str | None = None, payload: dict | None = None) -> Event:  # noqa: A002
+        base = fixtures.load(type, fixture or "default")
+        if payload is not None:
+            base = {**base, "payload": payload}
+        return Event.from_dict(base)
+
+    def fire(self, type: str, fixture: str | None = None, payload: dict | None = None) -> Outcome:  # noqa: A002
+        ev = self.event(type, fixture, payload)
+        fn = self.ext.handler_for(ev.type)
+        if fn is None:
+            return Outcome(False, "refused", f"The extension has no handler for {ev.type}.")
+        ctx = self._ctx(ev.id)
+        try:
+            fn(ctx, ev)
+        except Exception as e:  # noqa: BLE001
+            if isinstance(e, (UnexpectedRequest, BlockedHost, SchemaError)):
+                self._commit(ctx, False)
+                raise
+            self._commit(ctx, False)
+            return _outcome_of(e)
+        self._commit(ctx, True)
+        return Outcome()
+
+    def fire_twice(self, type: str, fixture: str | None = None, payload: dict | None = None) -> tuple[Outcome, Outcome]:  # noqa: A002
+        return self.fire(type, fixture, payload), self.fire(type, fixture, payload)
+
+    # ----- actions, options, test, hooks -----
+    def action(self, action_id: str, inputs: dict, from_ai: bool = False):
+        fn = self.ext.action_handlers[action_id]
+        in_schema, out_schema = action_schemas(self.manifest, action_id)
+        _check(in_schema, inputs, f"The inputs of {action_id} do not match its schema")
+        ctx = self._ctx()
+        ctx.from_ai = from_ai
+        ctx.run = SimpleNamespace(id=1, workflow_id="test", step=action_id)
+        try:
+            out = fn(ctx, inputs) or {}
+        except Exception:
+            self._commit(ctx, False)
+            raise
+        _check(out_schema, out, f"The answer of {action_id} does not match its output")
+        self._commit(ctx, True)
+        return out
+
+    def options(self, setting: str) -> list[Option]:
+        ctx = self._ctx()
+        got = self.ext.option_handlers[setting](ctx)
+        self._commit(ctx, True)
+        return [o if isinstance(o, Option) else Option(**o) for o in got]
+
+    def test(self) -> Health:
+        ctx = self._ctx()
+        if self.ext.test_handler is None:
+            return Health.ok()
+        try:
+            got = self.ext.test_handler(ctx)
+        except Exception as e:  # noqa: BLE001
+            if isinstance(e, (UnexpectedRequest, BlockedHost)):
+                raise
+            self._commit(ctx, False)
+            return health_of(e)
+        self._commit(ctx, True)
+        return got if isinstance(got, Health) else Health.ok()
+
+    def before(self, point: str, payload: dict) -> Decision:
+        import time
+        hook = next((h for h in self.manifest.get("hooks") or [] if h.get("point") == point), {})
+        budget = int(hook.get("budget_ms", 300))
+        fields = set(hook.get("fields") or [])
+        ctx = self._ctx()
+        ctx.http = None  # ctx.http is closed during a hook (G4)
+        t0 = time.perf_counter()
+        got = self.ext.hook_handlers[point](ctx, json.loads(json.dumps(payload)))
+        took = (time.perf_counter() - t0) * 1000
+        assert took <= budget, f"The hook took {took:.0f} ms. Its budget is {budget} ms."
+        got = got if isinstance(got, Decision) else Decision.allow()
+        bad = set(got.patch) - fields
+        assert not bad, f"The hook changed {sorted(bad)}, which fields does not name."
+        return got
+
+    # ----- connectors -----
+    @staticmethod
+    def task(text: str = "", due: str = "", done: bool = False, notes: str = "") -> Task:
+        return Task(title=text, due=due, done=done, notes=notes, id=1)
+
+    def _call(self, name: str, *args, link: Link | None = None, key: str = ""):
+        ctx = self._ctx(key)
+        ctx.link = link
+        try:
+            got = getattr(self.ext, name)(ctx, *args)
+        except Exception:
+            self._commit(ctx, False)
+            raise
+        self._commit(ctx, True)
+        return got
+
+    def create(self, task: Task) -> Item:
+        return self._call("create", task, key=f"{self.connection.id}:{task.id}")
+
+    def update(self, item_id: str, task: Task, link: Link | None = None) -> Item:
+        return self._call("update", item_id, task, link=link or Link(item_id=item_id))
+
+    def delete(self, item_id: str, link: Link | None = None) -> None:
+        return self._call("delete", item_id, link=link or Link(item_id=item_id))
+
+    def list_items(self) -> Items | None:
+        return self._call("list_items")
+
+    def list_events(self, start: str = "2026-11-20T00:00:00+00:00", end: str = "2026-12-04T00:00:00+00:00") -> list[CalendarEvent]:
+        return self._call("list_events", start, end)
+
+    def create_event(self, entry: CalendarEntry | None = None, **kw) -> CalendarEvent:
+        """A calendar entry for a memo or a step. The harness gives the entry a `key`, the same on each try of the same call, as Texzel does."""
+        entry = entry or CalendarEntry(**{"summary": "Call Priya", "start": "2026-12-01T09:00:00+00:00", **kw})
+        return self._call("create_event", entry, key=entry.key or f"entry:{entry.summary}")
+
+    def delete_event(self, event_id: str) -> None:
+        return self._call("delete_event", event_id)
+
+
+class SyncRig:
+    """The rules of connectors.md for one task connector, written from that page (not copied from the server, which is AGPL)."""
+
+    def __init__(self, harness: Harness):
+        self.h = harness
+        self.tasks: dict[int, Task] = {}
+        self.links: dict[int, dict] = {}  # task id -> {item_id, version, done, origin, snapshot}
+        self.remote: dict[str, Item] = {}
+        self._remote_done: set[str] = set()
+        self.writes_after_poll = 0
+        self.activity: list[str] = []
+        self._next = 1
+
+    def confirm_task(self, text: str, due: str = "") -> int:
+        t = Task(title=text, due=due, id=self._next)
+        self.tasks[t.id] = t
+        self._next += 1
+        return t.id
+
+    def task(self, tid: int) -> Task:
+        return self.tasks[tid]
+
+    @staticmethod
+    def _snap(item: Item | Task) -> str:
+        title = getattr(item, "title", "")
+        return item.version or hashlib.sha1(f"{title}|{item.due}|{bool(item.done)}".encode()).hexdigest() if isinstance(item, Item) else hashlib.sha1(f"{title}|{item.due}|{bool(item.done)}".encode()).hexdigest()
+
+    def deliver(self) -> None:
+        """Each confirmed task with no link is sent once. A second delivery finds the link, so it makes nothing."""
+        for tid, t in self.tasks.items():
+            if tid in self.links:
+                continue
+            item = self.h.create(t)
+            self.remote[item.id] = item
+            self.links[tid] = {"item_id": item.id, "version": item.version, "done": item.done, "origin": "local", "snap": self._snap(item)}
+
+    def remote_done(self, tid: int) -> None:
+        self._remote_done.add(self.links[tid]["item_id"])
+
+    def poll(self) -> None:
+        self.writes_after_poll = 0
+        try:
+            got = self.h.list_items()
+        except UnexpectedRequest:
+            got = Items([Item(**{**i.to_dict(), "done": i.done or i.id in self._remote_done}) for i in self.remote.values()], complete=True)
+        if got is None:
+            return
+        by_item = {l["item_id"]: tid for tid, l in self.links.items()}
+        for item in got.items:
+            if item.id in self._remote_done:
+                item = Item(**{**item.to_dict(), "done": True})
+            tid = by_item.get(item.id)
+            if tid is None:
+                if not item.deleted:
+                    t = Task(title=item.title, due=item.due, done=item.done, id=self._next)
+                    self.tasks[t.id] = t
+                    self.links[t.id] = {"item_id": item.id, "version": item.version, "done": item.done, "origin": "remote", "snap": self._snap(item)}
+                    self._next += 1
+                continue
+            link = self.links[tid]
+            if item.deleted:
+                del self.links[tid]  # the link goes, the task stays
+                self.activity.append(f"Removed from {self.h.manifest['name']}")
+                continue
+            if self._snap(item) == link["snap"]:
+                continue  # our own write coming back: no echo
+            t = self.tasks[tid]
+            if item.done != link["done"]:
+                t.done = item.done  # one side changed done: that side wins
+            if item.title != t.title and t.title != link.get("title", t.title):
+                self.activity.append(f"Kept the Texzel text. {self.h.manifest['name']} had: {item.title}")
+            link.update(done=item.done, version=item.version, snap=self._snap(item))
+        if got.complete:
+            seen = {i.id for i in got.items}
+            for tid, l in list(self.links.items()):
+                if l["item_id"] not in seen:
+                    del self.links[tid]
+                    self.activity.append(f"Removed from {self.h.manifest['name']}")
