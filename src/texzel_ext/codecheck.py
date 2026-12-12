@@ -131,6 +131,8 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
             out.append(Problem("scope_missing", "/permissions/data", f"{loc} {u.what}", "Remove the call. An extension cannot use this route."))
         elif u.kind == "notices":
             out.append(Problem("notice_permission", "/permissions/notices", f"{loc} calls ctx.notice, and permissions.notices is not true.", "Add notices: true to permissions."))
+        elif u.kind == "ai":
+            out.append(Problem("ai_permission", "/permissions/ai", f"{loc} uses ctx.ai, and permissions.ai is not true.", "Add ai: true to permissions."))
         elif u.kind == "hook":
             out.append(Problem("handler_undeclared", f"/hooks/{u.name}", f"{loc} has a hook at {u.name} that the manifest does not declare.", f"Add {u.name} to hooks."))
         elif u.kind == "schedule":

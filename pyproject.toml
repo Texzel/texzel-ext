@@ -1,6 +1,6 @@
 [project]
 name = "texzel-ext"
-version = "0.4.0"
+version = "0.5.0"
 description = "The Texzel Extension SDK: build, test, sign and publish extensions for a Texzel server"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"

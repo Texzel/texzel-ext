@@ -110,7 +110,9 @@ def warnings(manifest: dict) -> list[tuple[str, str, str]]:
                 continue
             path = f"/events/{typ}"
             if row["gate"] is not None:
-                if row["gate"] not in data:
+                if row["gate"] == OWNER:
+                    out.append((path, f"`{typ}` is only for the owner. Texzel never sends it to an extension.", f"Remove `{typ}` from `events`."))
+                elif row["gate"] not in data:
                     out.append((path, f"`{typ}` needs `{row['gate']}`. Without it Texzel does not send the event at all.", f"Add `{row['gate']}` to `permissions.data`, or do not name `{typ}`."))
                 continue
             fields = _guarded_fields(typ, row)

@@ -30,7 +30,7 @@ OPEN_LICENCES = frozenset({
 BUDGET_MAX = {"recording.before_store": 2000, "transcript.before_store": 60000}
 BUDGET_DEFAULT_MAX = 300
 # Fields a kind cannot have (manifest.md, `kind`).
-_PERM_CODE_ONLY = ("network", "network_any", "credentials", "limits", "background")
+_PERM_CODE_ONLY = ("network", "network_any", "credentials", "limits", "background", "ai", "ai_requests_per_day")
 KIND_FORBIDDEN: dict[str, list[str]] = {
     "no-code": ["entry", "url", "events", "actions", "hooks", "schedules", "connector", "auth"] + [f"permissions/{p}" for p in (*_PERM_CODE_ONLY, "notices", "oauth_device")],
     "remote": ["entry", "contents", "hooks", "schedules", "auth"] + [f"permissions/{p}" for p in _PERM_CODE_ONLY],
@@ -174,6 +174,8 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
     for i, host in enumerate(cred or []):
         if host not in network:
             out.append(Problem("credentials_host", f"/permissions/credentials/direct/{i}", f"{host} is in credentials.direct but not in network.", f"Add {host} to permissions.network."))
+    if perms.get("ai_requests_per_day") is not None and not perms.get("ai"):
+        out.append(Problem("ai_limit", "/permissions/ai_requests_per_day", "ai_requests_per_day needs ai: true.", "Add ai: true to permissions, or remove ai_requests_per_day."))
     auth = manifest.get("auth") if isinstance(manifest.get("auth"), dict) else {}
     inj = auth.get("inject") if isinstance(auth.get("inject"), dict) else None
     from .oauthbrowser import inject_hosts as _inject_hosts

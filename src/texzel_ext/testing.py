@@ -15,6 +15,8 @@ import httpx
 from . import eventscope, fixtures, manifest as manifestlib, risk, routes, schedules
 from .schedules import More, Run
 from .errors import BlockedHost, ExtError, NeedsSignIn, RateLimited, Refused, SchemaError, Timeout, TryAgain, UnexpectedRequest
+from .ai import ROUTE as AI_ROUTE, SCOPE as AI_SCOPE
+from .fakeai import FakeAi
 from .ext import VAULT_MAX_BYTES, Ctx, Extension, Log, State, TaskConnector, health_of, vault_path_ok
 from .models import CalendarEntry, CalendarEvent, Decision, Event, Health, Item, Items, Link, Option, Task
 from .protocol import _check, action_schemas
@@ -147,11 +149,14 @@ class Harness:
         self.notices: list[tuple[str, str]] = []  # the notices of each handler that succeeded
         self.vault_files: dict[str, str] = {}  # the vault folder of the fake API: path to text. `vault_set = False` makes the API answer 409
         self.vault_set = True
+        self.ai = FakeAi(self.manifest)  # the AI route of the server: no model is ever called
         self.last_idempotency_key = ""
         self._state = State(state or {})
         self._logs: list[tuple[str, str]] = []
         self._seq = 0
         self.scopes = set((self.manifest.get("permissions") or {}).get("data") or [])
+        if (self.manifest.get("permissions") or {}).get("ai"):
+            self.scopes.add(AI_SCOPE)
 
     # ----- set up -----
     def fake_sign_in(self, token: str = "fake-sign-in-token") -> "Harness":
@@ -203,6 +208,9 @@ class Harness:
                 if request.url.path.startswith("/api/v1/vault/notes/"):
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self._vault_answer(request)
+                if request.url.path == AI_ROUTE:
+                    fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+                    return self.ai.respond(request)
             fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
             return fake.match(request)
 

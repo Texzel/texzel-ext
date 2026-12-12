@@ -4,6 +4,18 @@ This project follows semantic versioning. A `0.x` version may still break betwee
 
 A new event type or a new optional manifest field is a minor change. A removed name in `texzel_ext.__all__`, a removed command or a manifest field that becomes required is a major change.
 
+## 0.5.0 (12/12/2026)
+
+Needs a Texzel server that has the AI permission.
+
+* New: the permission `ai: true` (code extensions only, Moderate) and the optional `ai_requests_per_day` (1 to 500, default 20). With it, `ctx.ai.ask(prompt, *, system="", schema=None, max_tokens=512)` asks the AI model that the owner set up on the server. It gives text, or, with a `schema`, data that matches the schema. There is no choice of provider, no tools, no files and no streaming, and the extension never sees a key, an address or a model name. The server counts each call against a daily limit of requests and tokens that the owner sets on the extension's page, and it stops a call that the owner's data level does not allow.
+* New: errors for `ctx.ai.ask`, all in `texzel_ext.errors`: `AiNotAllowed` (no permission, or the owner paused it), `AiLimitReached` (with `resets_at` and `after`), `AiModelOff` (no model, the data level does not allow it, or the model is busy with the owner's own work), `AiTooLong`, `AiTimeout` and `AiBadAnswer`. Each is a subclass of an existing error, so a handler that catches `Refused`, `RateLimited`, `TryAgain` or `Timeout` keeps working.
+* New: the limits are in `texzel_ext.ai` and are the same on the server and in the harness: a prompt of at most 20,000 characters, system text of 4,000, `max_tokens` up to 4,096, 60 seconds. A schema may use only `type`, `properties`, `required`, `items`, `enum`, `const`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `additionalProperties` (true or false), `description` and `title`, at most 8,000 characters, 6 levels and 150 parts. `check_request` and `check_schema` are the checks.
+* New: `Harness.ai`, a fake of the route. `h.ai.answer(value)`, `h.ai.answers(a, b)`, `h.ai.fail("model_off")` (also `not_allowed`, `paused`, `limit`, `busy`, `timeout`, `bad_answer`), `h.ai.calls`, `h.ai.requests_per_day`, `h.ai.tokens_per_day`, `h.ai.paused` and `h.ai.next_day()`. No model is ever called. A call with no answer set raises `UnexpectedRequest`.
+* New: the scanner reads `ctx.ai` (and a direct call to the route) as the permission `ai`. Use without `ai: true` is `scan_undeclared`, and `ai: true` that the code never uses is a note. `texzel ext validate` has the new code `ai_permission` and `ai_limit`.
+* New: `risk.ai_requests(manifest)`. An update that adds `ai`, or raises `ai_requests_per_day`, counts as growth in `risk.grows` and needs the owner's yes. `risk.combinations` has the new line `ai_out` for `ai` with an outside host or `network_any`.
+* Changed: `ctx.api` no longer waits and tries again on a 429 that has the header `X-Texzel-Limit`, because a daily limit does not end in a second.
+
 ## 0.4.0 (12/12/2026)
 
 Needs a Texzel server that has texzel-ext 0.4.0 in it. A version that is not Verified may now have hooks, `tier: system` and `credentials.direct` when the server says `official=False`. The default of `check_version` is unchanged.

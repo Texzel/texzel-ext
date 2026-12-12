@@ -21,7 +21,8 @@ UPSTREAM = "texzel-upstream"
 
 
 class RetryTransport(httpx.BaseTransport):
-    """`ctx.api`: a 429 from Texzel (more than 10 calls a second) is waited out and tried again, up to 3 times. The server refused it before it did anything, so it is safe to send again."""
+    """`ctx.api`: a 429 from Texzel (more than 10 calls a second) is waited out and tried again, up to 3 times. The server refused it before it did anything, so it is safe to send again.
+    A 429 with the header `X-Texzel-Limit` is a daily limit (the AI model): it is returned at once."""
 
     TRIES, MAX_WAIT = 3, 5.0
 
@@ -31,7 +32,7 @@ class RetryTransport(httpx.BaseTransport):
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         for attempt in range(self.TRIES + 1):
             resp = self.inner.handle_request(request)
-            if resp.status_code != 429 or attempt == self.TRIES:
+            if resp.status_code != 429 or attempt == self.TRIES or "x-texzel-limit" in resp.headers:  # a daily limit does not end in a second, so waiting would only repeat the refusal
                 return resp
             resp.read()
             resp.close()

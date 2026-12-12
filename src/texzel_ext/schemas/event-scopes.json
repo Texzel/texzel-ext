@@ -550,6 +550,43 @@
     },
     {
       "gate": null,
+      "guard": {
+        "by": "owner",
+        "reason": "owner"
+      },
+      "open": [
+        "id"
+      ],
+      "own": false,
+      "types": [
+        "update.requested",
+        "update.finished"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "extensions_checked",
+        "firmware_checked",
+        "server_ok"
+      ],
+      "own": false,
+      "types": [
+        "update.checked"
+      ]
+    },
+    {
+      "gate": "owner",
+      "guard": {},
+      "open": [],
+      "own": false,
+      "types": [
+        "chat.action.*"
+      ]
+    },
+    {
+      "gate": null,
       "guard": {},
       "open": [
         "area",

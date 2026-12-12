@@ -72,6 +72,8 @@ def rows(manifest: dict) -> list[tuple[str, str]]:
         out.append(("notices", t["notices"]))
     if perms.get("oauth_device"):
         out.append(("oauth_device", t["oauth_device"]))
+    if perms.get("ai"):
+        out.append(("ai", t["ai"]))
     if manifest.get("hooks"):
         out.append(("hooks", t["hooks"]))
     if perms.get("network_any"):
@@ -118,6 +120,16 @@ def compare(a: str, b: str) -> int:
     return (LEVELS.index(a) > LEVELS.index(b)) - (LEVELS.index(a) < LEVELS.index(b))
 
 
+def ai_requests(manifest: dict) -> int:
+    """The daily number of AI requests that a manifest asks for (`permissions.ai_requests_per_day`, or the default when it says nothing). 0 when it does not use the AI model."""
+    from .ai import DEFAULT_REQUESTS, MAX_REQUESTS
+    perms = manifest.get("permissions") if isinstance(manifest.get("permissions"), dict) else {}
+    if not perms.get("ai"):
+        return 0
+    n = perms.get("ai_requests_per_day")
+    return min(n, MAX_REQUESTS) if isinstance(n, int) and not isinstance(n, bool) and n > 0 else DEFAULT_REQUESTS
+
+
 def permission_list(manifest: dict) -> dict:
     """The permission snapshot that an index file holds and that the install check compares (publishing.md): data, network, hooks, outward actions."""
     perms = manifest.get("permissions") or {}
@@ -126,6 +138,8 @@ def permission_list(manifest: dict) -> dict:
     for k in ("unconfirmed_tasks", "background", "network_any", "notices", "oauth_device"):
         if perms.get(k):
             snap[k] = True
+    if perms.get("ai"):
+        snap["ai"] = {"requests_per_day": ai_requests(manifest)}  # a dict, so a higher number counts as growth and a lower one does not
     if perms.get("credentials"):
         snap["credentials"] = {"direct": sorted(perms["credentials"]["direct"])}
     if perms.get("limits"):
@@ -254,6 +268,10 @@ def combinations(manifest: dict) -> list[Line]:
     cred = (perms.get("credentials") or {}).get("direct") if isinstance(perms.get("credentials"), dict) else None
     if cred and perms.get("network_any"):
         out.append(Line("credentials_any", f"**It can use your sign in at {_join(list(cred))} from any server on the internet.**", tuple(cred)))
+    if perms.get("ai"):
+        names = _outside_hosts(manifest)
+        if names:
+            out.append(Line("ai_out", f"**It can ask your AI model about what it reads and send the answers to {_join([_host_label(n) for n in names])}.**", tuple(names)))
     if any(isinstance(h, dict) and h.get("fields") for h in manifest.get("hooks") or []):
         names = _outside_hosts(manifest)
         if names:

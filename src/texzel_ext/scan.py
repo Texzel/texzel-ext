@@ -209,14 +209,14 @@ class ScanResult:
                 "unreadable": [u.to_dict() for u in self.unreadable], "notes": [n.to_dict() for n in self.notes], "wheels": list(self.wheels)}
 
 
-_PATHS = {"host": "/permissions/network", "scope": "/permissions/data", "forbidden_route": "/permissions/data", "hook": "/hooks", "schedule": "/schedules", "notices": "/permissions/notices",
+_PATHS = {"host": "/permissions/network", "scope": "/permissions/data", "forbidden_route": "/permissions/data", "hook": "/hooks", "schedule": "/schedules", "notices": "/permissions/notices", "ai": "/permissions/ai",
           "credentials": "/permissions/credentials", "tier": "/tier", "unused": "/permissions"}
 
 
 def _fix_for(f: Finding) -> str:
     return {"host": f"Add {f.name} to permissions.network, or remove the request.", "scope": f"Add {f.name} to permissions.data, or remove the call.",
             "forbidden_route": "Remove the call. An extension cannot use this route.", "hook": f"Add {f.name} to hooks, or remove the hook.", "schedule": f"Add {f.name} to schedules, or remove the handler.",
-            "notices": "Add notices: true to permissions, or remove the call.", "credentials": "Add credentials.direct to permissions, or remove the use.",
+            "notices": "Add notices: true to permissions, or remove the call.", "ai": "Add ai: true to permissions, or remove the call.", "credentials": "Add credentials.direct to permissions, or remove the use.",
             "tier": "Set tier: system, or use a surface that every extension may use."}.get(f.kind, "")
 
 
@@ -354,6 +354,8 @@ class _Reader:
                 self.use("notices", "notices", line, "calls ctx.notice, which needs permissions.notices.")
             elif node.attr == "credentials":
                 self.use("credentials", "credentials", line, "uses ctx.credentials, which needs permissions.credentials.")
+            elif node.attr == "ai":
+                self.use("ai", "ai", line, "uses ctx.ai, which needs permissions.ai.")
 
     def read_name(self, node: ast.Name, line: int) -> None:
         if node.id == "__builtins__":
@@ -483,7 +485,9 @@ class _Reader:
                 self.note("route_unknown", line, f"Texzel cannot tell which route {self.file} line {line} calls. The sandbox still holds it to the data scopes in the manifest.")
             return
         need = routes.scope_for(method, path.replace(_UNKNOWN, "x"))
-        if need:
+        if need == "ai:ask":
+            self.use("ai", "ai", line, f"calls {method} {path}, which needs permissions.ai.")
+        elif need:
             self.use("scope", need, line, f"calls {method} {path.replace(_UNKNOWN, '{x}')}, which needs {need}.")
         elif need is None and _UNKNOWN in path:
             self.note("route_unknown", line, f"Texzel cannot tell which route {self.file} line {line} calls. The sandbox still holds it to the data scopes in the manifest.")
@@ -1324,6 +1328,7 @@ def _finish(result: ScanResult, manifest: dict) -> ScanResult:
                or u.kind == "hook" and u.name not in points
                or u.kind == "schedule" and u.name not in declared_schedules
                or u.kind == "notices" and not perms.get("notices")
+               or u.kind == "ai" and not perms.get("ai")
                or u.kind == "credentials" and not perms.get("credentials")
                or u.kind == "tier" and manifest.get("tier") != "system")
         if bad:
@@ -1332,6 +1337,7 @@ def _finish(result: ScanResult, manifest: dict) -> ScanResult:
         result.notes = [n for n in result.notes if n.kind != "host_unknown"]
     result.notes += _unused(result, manifest, declared_hosts)
     derived = {"kind": manifest.get("kind"), "permissions": {"data": result.scopes, "network": result.hosts, **({"notices": True} if any(u.kind == "notices" for u in result.uses) else {}),
+                                                              **({"ai": True} if any(u.kind == "ai" for u in result.uses) else {}),
                                                               **({"credentials": {"direct": []}} if result.credentials else {})},
                "hooks": [{"point": p} for p in result.hooks], **({"tier": "system"} if result.tier == "system" else {})}
     result.derived = risk.level(derived)
@@ -1355,6 +1361,8 @@ def _unused(result: ScanResult, manifest: dict, declared_hosts: set[str]) -> lis
             add(h, f"The host {h}")
     if perms.get("notices") and not any(u.kind == "notices" for u in result.uses):
         add("notices", "permissions.notices")
+    if perms.get("ai") and not any(u.kind == "ai" for u in result.uses):
+        add("ai", "permissions.ai")
     if perms.get("credentials") and not result.credentials:
         add("credentials", "permissions.credentials")
     if "vault:write" in (perms.get("data") or []) and "vault:write" not in result.scopes:

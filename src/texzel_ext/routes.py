@@ -38,6 +38,7 @@ ROUTES: list[tuple[str, str, str]] = [
     ("GET", r"/api/v1/vault/notes/.+", "vault:write"),
     ("PUT", r"/api/v1/vault/notes/.+", "vault:write"),
     ("DELETE", r"/api/v1/vault/notes/.+", "vault:write"),
+    ("POST", r"/api/v1/ext-ai/ask", "ai:ask"),  # opened by `permissions.ai`, not by a data scope. Use ctx.ai.ask.
     ("GET", r"/api/v1/workflows(/.*)?", "workflows:read"),
     ("GET", r"/api/v1/runs(/.*)?", "workflows:read"),
     ("POST", r"/api/v1/uploads(/.*)?", "uploads:write"),

@@ -17,6 +17,7 @@
       "calendar:write": "moderate",
       "oauth_device": "moderate",
       "vault:write": "moderate",
+      "ai": "moderate",
       "workflows:read": "safe",
       "uploads:write": "safe",
       "unconfirmed_tasks": "safe",
@@ -399,6 +400,17 @@
           "description": "true: the extension may put a notice in the owner's Activity with ctx.notice(title, message). Safe. The notice has the name of the extension on it, and the server keeps at most 5 for each call.",
           "type": "boolean",
           "default": false
+        },
+        "ai": {
+          "description": "Code extensions only. true: the extension may use the owner's AI model on the server with ctx.ai.ask(prompt), up to a daily limit that the owner can change on the extension's page. Moderate. It never sees a key, an address or a provider, and the model may be an outside service. A version that adds it, or that raises ai_requests_per_day, asks the owner again.",
+          "type": "boolean",
+          "default": false
+        },
+        "ai_requests_per_day": {
+          "description": "Code extensions only, with ai: true. The most requests a day that the extension asks for (1 to 500). The owner sees this number and sets the real limit. Default 20.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
         },
         "network_any": {
           "description": "Code extensions only. true: the extension may connect to any host on the internet. Extreme. It needs source and an open source licence.",

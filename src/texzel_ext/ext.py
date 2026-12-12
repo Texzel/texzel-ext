@@ -163,6 +163,12 @@ class Ctx:
         return Vault(self.api)
 
     @property
+    def ai(self):
+        """`ctx.ai.ask(prompt, *, system="", schema=None, max_tokens=512)`: ask the owner's AI model (the `ai` permission). See `texzel_ext.ai`."""
+        from .ai import Ai
+        return Ai(self.api)
+
+    @property
     def recordings(self):
         """`ctx.recordings.get(id)` and `ctx.recordings.markdown(id)`: one recording with its summary, tasks and transcript (the `transcript:read` permission)."""
         from .recordings import Recordings

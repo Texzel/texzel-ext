@@ -65,8 +65,37 @@ class Timeout(ExtError):
     http = 504
 
 
+class AiNotAllowed(Refused):
+    """`ctx.ai.ask` was refused: the manifest has no `permissions.ai`, the owner paused it, or the token has no right to it."""
+
+
+class AiTooLong(Refused):
+    """The prompt, the system text, the schema or the answer size is over the limit (see `texzel_ext.ai`)."""
+
+
+class AiLimitReached(RateLimited):
+    """The daily limit of requests or tokens is used. `resets_at` is when the next day starts, in the owner's time zone (ISO 8601 with offset). `after` counts the seconds."""
+
+    def __init__(self, message: str = "", after: int = 3600, resets_at: str = ""):
+        super().__init__(message or "The daily limit for the AI model is used up.", after=after)
+        self.resets_at = str(resets_at)
+
+
+class AiModelOff(TryAgain):
+    """There is no model to ask now: none is set, the owner's data level does not allow it, or it is busy with the owner's own work. Try again later."""
+
+
+class AiTimeout(Timeout):
+    """The model did not answer in time."""
+
+
+class AiBadAnswer(TryAgain):
+    """The answer did not match the schema that was given."""
+
+
 # The WP-N3 error kinds (build contract H5).
-KINDS = {"TryAgain": "transient", "RateLimited": "rate_limited", "NeedsSignIn": "auth", "Refused": "invalid", "Timeout": "timeout", "Changed": "conflict", "StateFull": "invalid"}
+KINDS = {"TryAgain": "transient", "RateLimited": "rate_limited", "NeedsSignIn": "auth", "Refused": "invalid", "Timeout": "timeout", "Changed": "conflict", "StateFull": "invalid",
+         "AiNotAllowed": "invalid", "AiTooLong": "invalid", "AiLimitReached": "rate_limited", "AiModelOff": "transient", "AiTimeout": "timeout", "AiBadAnswer": "transient"}
 
 
 class NoticeNotAllowed(AssertionError):

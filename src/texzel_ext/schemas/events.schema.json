@@ -127,6 +127,138 @@
       ],
       "type": "object"
     },
+    "chat.action.approved": {
+      "description": "The payload of `chat.action.approved`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.denied": {
+      "description": "The payload of `chat.action.denied`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.done": {
+      "description": "The payload of `chat.action.done`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.expired": {
+      "description": "The payload of `chat.action.expired`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.failed": {
+      "description": "The payload of `chat.action.failed`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.refused": {
+      "description": "The payload of `chat.action.refused`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.requested": {
+      "description": "The payload of `chat.action.requested`.",
+      "properties": {
+        "action": {},
+        "call_id": {},
+        "conversation_id": {},
+        "effect": {},
+        "extension": {},
+        "inputs_hash": {},
+        "mode": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "chat.action.switched": {
+      "description": "The payload of `chat.action.switched`.",
+      "properties": {
+        "actions": {},
+        "actor": {},
+        "enabled": {},
+        "extension": {},
+        "reads": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
     "chat.attachment.added": {
       "description": "The payload of `chat.attachment.added`.",
       "properties": {
@@ -1268,6 +1400,118 @@
         "causation_id",
         "payload",
         "rank"
+      ],
+      "type": "object"
+    },
+    "extension.ai_changed": {
+      "description": "The payload of `extension.ai_changed`.",
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "requests_per_day": {
+          "type": "integer"
+        },
+        "tokens_per_day": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "extension",
+        "level",
+        "requests_per_day",
+        "tokens_per_day",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.ai_day": {
+      "description": "The payload of `extension.ai_day`.",
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "failed": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "string"
+        },
+        "refused": {
+          "type": "integer"
+        },
+        "requests": {
+          "type": "integer"
+        },
+        "requests_per_day": {
+          "type": "integer"
+        },
+        "tokens": {
+          "type": "integer"
+        },
+        "tokens_per_day": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "day",
+        "extension",
+        "failed",
+        "level",
+        "refused",
+        "requests",
+        "requests_per_day",
+        "tokens",
+        "tokens_per_day",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.ai_refused": {
+      "description": "The payload of `extension.ai_refused`.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "day": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "day",
+        "extension",
+        "level",
+        "message",
+        "version"
       ],
       "type": "object"
     },
@@ -4442,6 +4686,41 @@
         "current": {},
         "latest": {},
         "url": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "update.checked": {
+      "description": "The payload of `update.checked`.",
+      "properties": {
+        "actor": {},
+        "extensions_checked": {},
+        "firmware_checked": {},
+        "server_ok": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "update.finished": {
+      "description": "The payload of `update.finished`.",
+      "properties": {
+        "action": {},
+        "by": {},
+        "id": {},
+        "reason": {},
+        "state": {},
+        "version": {}
+      },
+      "required": [],
+      "type": "object"
+    },
+    "update.requested": {
+      "description": "The payload of `update.requested`.",
+      "properties": {
+        "action": {},
+        "by": {},
+        "id": {},
+        "version": {}
       },
       "required": [],
       "type": "object"

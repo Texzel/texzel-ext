@@ -104,7 +104,7 @@ source: https://example.com/your/repository
 entry: @@PKG@@:ext
 @@EVENTS@@
 permissions:
-  data: []
+  data: @@DATA@@
 """
 
 CODE_PLAIN = '''"""@@TITLE@@ for Texzel."""
@@ -414,11 +414,12 @@ def files(name: str, kind: str = "code", connector: str | None = None, ext_id: s
     pkg = s.replace("-", "_")
     ext_id = ext_id or f"io.github.you.{s}"
     title = " ".join(w.capitalize() for w in s.split("-"))
+    data = "[]" if events else "[recordings:read]"  # the starter reads the title of a recording
     events = events or ["recording.processed"]
     events_yaml = "events:\n" + "".join(f"  {e}: 1\n" for e in events).rstrip("\n")
 
     def fill(t: str) -> str:
-        return t.replace("@@ID@@", ext_id).replace("@@PKG@@", pkg).replace("@@TITLE@@", title).replace("@@EVENTS@@", events_yaml)
+        return t.replace("@@ID@@", ext_id).replace("@@PKG@@", pkg).replace("@@TITLE@@", title).replace("@@EVENTS@@", events_yaml).replace("@@DATA@@", data)
 
     out = {"AGENTS.md": AGENTS, ".claude/skills/texzel-extension/SKILL.md": SKILL, "LICENSE": LICENSE_NOTE, ".gitignore": "dist/\n__pycache__/\n.venv/\n",
            ".github/workflows/release.yml": RELEASE_WORKFLOW, ".gitea/workflows/release.yml": RELEASE_WORKFLOW}
