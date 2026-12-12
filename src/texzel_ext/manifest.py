@@ -19,7 +19,7 @@ from jsonschema.exceptions import SchemaError as JsonSchemaError
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
-from . import devicecaps, risk
+from . import devicecaps, eventscope, risk, schedules
 
 FILE_NAME = "texzel-extension.yaml"
 OPEN_LICENCES = frozenset({
@@ -32,8 +32,8 @@ BUDGET_DEFAULT_MAX = 300
 # Fields a kind cannot have (manifest.md, `kind`).
 _PERM_CODE_ONLY = ("network", "network_any", "credentials", "limits", "background")
 KIND_FORBIDDEN: dict[str, list[str]] = {
-    "no-code": ["entry", "url", "events", "actions", "hooks", "connector", "auth"] + [f"permissions/{p}" for p in (*_PERM_CODE_ONLY, "notices", "oauth_device")],
-    "remote": ["entry", "contents", "hooks", "auth"] + [f"permissions/{p}" for p in _PERM_CODE_ONLY],
+    "no-code": ["entry", "url", "events", "actions", "hooks", "schedules", "connector", "auth"] + [f"permissions/{p}" for p in (*_PERM_CODE_ONLY, "notices", "oauth_device")],
+    "remote": ["entry", "contents", "hooks", "schedules", "auth"] + [f"permissions/{p}" for p in _PERM_CODE_ONLY],
     "code": ["url", "contents"],
 }
 _SETTING_REF = re.compile(r"^\{settings\.([a-z][a-z0-9_]*)\}$")
@@ -165,7 +165,7 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
         if not lic or lic not in OPEN_LICENCES:
             out.append(Problem("extreme_source", "/licence", "An Extreme permission needs an open source licence.", "Add licence: an open source SPDX id such as Apache-2.0 or MIT."))
     settings = manifest.get("settings") if isinstance(manifest.get("settings"), dict) else {}
-    network = list(perms.get("network") or []) if isinstance(perms.get("network"), list) else []
+    network = risk.hosts(manifest) if isinstance(perms.get("network"), list) else []
     for i, host in enumerate(network):
         m = _SETTING_REF.match(str(host))
         if m and (settings.get(m.group(1)) or {}).get("format") != "url":
@@ -176,10 +176,16 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
             out.append(Problem("credentials_host", f"/permissions/credentials/direct/{i}", f"{host} is in credentials.direct but not in network.", f"Add {host} to permissions.network."))
     auth = manifest.get("auth") if isinstance(manifest.get("auth"), dict) else {}
     inj = auth.get("inject") if isinstance(auth.get("inject"), dict) else None
-    if inj and inj.get("host") and inj["host"] not in network:
-        out.append(Problem("inject_host", "/auth/inject/host", f"{inj['host']} is not in permissions.network.", f"Add {inj['host']} to permissions.network."))
-    if inj and _SETTING_REF.match(str(inj.get("host", ""))) and (settings.get(_SETTING_REF.match(inj["host"]).group(1)) or {}).get("format") != "url":
-        out.append(Problem("network_setting", "/auth/inject/host", f"{inj['host']} does not name a setting with format: url.", "Add a setting with format: url."))
+    from .oauthbrowser import inject_hosts as _inject_hosts
+    inject_hosts = _inject_hosts(inj)
+    for i, h in enumerate(inject_hosts):
+        at = f"/auth/inject/hosts/{i}" if isinstance(inj.get("hosts"), list) else "/auth/inject/host"
+        if h not in network:
+            out.append(Problem("inject_host", at, f"{h} is not in permissions.network.", f"Add {h} to permissions.network."))
+        if _SETTING_REF.match(h) and (settings.get(_SETTING_REF.match(h).group(1)) or {}).get("format") != "url":
+            out.append(Problem("network_setting", at, f"{h} does not name a setting with format: url.", "Add a setting with format: url."))
+    if auth.get("type") == "oauth2":
+        out.extend(_oauth_browser_problems(auth, perms, settings, network, inject_hosts))
     if auth.get("type") == "oauth2_device":
         if not perms.get("oauth_device"):
             out.append(Problem("oauth_permission", "/permissions/oauth_device", "auth.type oauth2_device needs permissions.oauth_device: true.", "Add oauth_device: true to permissions."))
@@ -198,6 +204,15 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
                     out.append(Problem("oauth_setting", f"/auth/{key}", f"{key} names the setting {name}, which is not a string setting.", f"Add a setting named {name} with type: string."))
     conn = manifest.get("connector") if isinstance(manifest.get("connector"), dict) else None
     data = set(perms.get("data") or []) if isinstance(perms.get("data"), list) else set()
+    seen_hosts: set[str] = set()
+    for i, item in enumerate(perms.get("network") if isinstance(perms.get("network"), list) else []):
+        name = item.get("host") if isinstance(item, dict) else item
+        if name in seen_hosts:
+            out.append(Problem("network_duplicate", f"/permissions/network/{i}", f"{name} is listed twice.", "List each host once."))
+        seen_hosts.add(name)
+        for scope in (item.get("sends") if isinstance(item, dict) and isinstance(item.get("sends"), list) else []):
+            if scope not in data:
+                out.append(Problem("network_sends", f"/permissions/network/{i}/sends", f"{name} sends {scope}, which is not in permissions.data.", f"Add {scope} to permissions.data, or remove it from sends."))
     if conn:
         if "tasks" in (conn.get("sync") or []) and not {"tasks:read", "tasks:write"} <= data:
             out.append(Problem("connector_scopes", "/permissions/data", "sync: [tasks] needs tasks:read and tasks:write.", "Add tasks:read and tasks:write to permissions.data."))
@@ -218,7 +233,11 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
                     out.append(Problem("contents_file", f"/contents/{group}/{j}", f"{rel} is not in the project.", f"Add the file, or remove it from contents.{group}."))
     out.extend(_contract_problems(manifest, root, kind))
     if manifest.get("hooks"):
-        out.append(Problem("hook_level", "/hooks", "Only Verified extensions may have hooks. The catalog turns them off for other levels.", "Ask for a Verified review, or remove hooks.", "warning"))
+        out.append(Problem("hook_level", "/hooks", "The official repo lists hooks only in Verified versions. From another repo or a file, the owner sees a risk screen first.", "Ask for a Verified review to publish in the official repo, or remove hooks.", "warning"))
+    for path, message, fix in eventscope.warnings(manifest):
+        out.append(Problem("event_scope", path, message, fix, "warning"))
+    for code, path, message, fix in schedules.problems(manifest):
+        out.append(Problem(code, path, message, fix))
     seen: set[tuple[str, str]] = set()
     unique = []
     for p in sorted(out, key=lambda p: (p.path, p.code)):
@@ -226,6 +245,48 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
             seen.add((p.code, p.path))
             unique.append(p)
     return unique
+
+
+def _oauth_browser_problems(auth: dict, perms: dict, settings: dict, network: list, inject_hosts: list) -> list[Problem]:
+    """The wrong setups of `auth.type: oauth2` (browser sign in), each with its own code, so the owner of the project sees what to change."""
+    from .oauthbrowser import check_params, host_of
+    out: list[Problem] = []
+    if not perms.get("oauth_device"):
+        out.append(Problem("oauth_permission", "/permissions/oauth_device", "auth.type oauth2 needs permissions.oauth_device: true.", "Add oauth_device: true to permissions."))
+    if (settings.get("client_id") or {}).get("type") != "string":
+        out.append(Problem("oauth_client", "/settings/client_id", "auth.type oauth2 needs a setting client_id with type: string.", "Add a setting named client_id with type: string."))
+    secret = settings.get("client_secret")
+    if secret is not None and (secret.get("type") != "string" or not secret.get("secret")):
+        out.append(Problem("oauth_secret", "/settings/client_secret", "The setting client_secret must have type: string and secret: true, so it is sealed.", "Add secret: true to the setting client_secret."))
+    if auth.get("client_auth") == "basic" and secret is None:
+        out.append(Problem("oauth_secret", "/auth/client_auth", "client_auth: basic needs a setting client_secret.", "Add a setting named client_secret with type: string and secret: true."))
+    for key in ("token_url", "revoke_url"):
+        url = str(auth.get(key, ""))
+        if not url:
+            continue
+        host_part = url.split("://", 1)[-1].split("/", 1)[0]
+        if "{" in host_part:
+            out.append(Problem("oauth_host", f"/auth/{key}", f"The host of {key} must be fixed text.", "Put {settings.<name>} in the path only."))
+        elif host_of(url) not in network:
+            out.append(Problem("oauth_host", f"/auth/{key}", f"The host of {key} is not in permissions.network. Texzel shows this host to the owner.", f"Add {host_of(url)} to permissions.network."))
+        elif "@" in host_part:
+            out.append(Problem("oauth_host", f"/auth/{key}", f"The address {key} has a user name in it.", "Use a plain host."))
+    for key in ("authorize_url", "issuer"):
+        url = str(auth.get(key, ""))
+        if url and ("@" in url.split("://", 1)[-1].split("/", 1)[0] or "{" in url.split("://", 1)[-1].split("/", 1)[0]):
+            out.append(Problem("oauth_host", f"/auth/{key}", f"The host of {key} must be fixed text with no user name.", "Use a plain host."))
+    for suffix, message, fix in check_params(auth.get("authorize_params")):
+        out.append(Problem("oauth_param", "/auth/authorize_params" + suffix, message, fix))
+    if len(inject_hosts) > 5:
+        out.append(Problem("oauth_inject", "/auth/inject/hosts", "auth.inject may name at most 5 hosts.", "Keep the hosts that the extension calls."))
+    for i, h in enumerate(inject_hosts):
+        if h.startswith("{"):
+            out.append(Problem("oauth_inject", f"/auth/inject/hosts/{i}" if isinstance((auth.get("inject") or {}).get("hosts"), list) else "/auth/inject/host",
+                               "A browser sign in adds the token only for fixed hosts, not for an address that the owner types.", "Name the host as text."))
+    for name in re.findall(r"\{settings\.([a-z][a-z0-9_]*)\}", str(auth.get("authorize_url", ""))):
+        if (settings.get(name) or {}).get("type") != "string":
+            out.append(Problem("oauth_setting", "/auth/authorize_url", f"authorize_url names the setting {name}, which is not a string setting.", f"Add a setting named {name} with type: string."))
+    return out
 
 
 def _list(value) -> list:
@@ -326,7 +387,7 @@ def _contract_problems(manifest: dict, root: Path | None, kind) -> list[Problem]
             out.append(Problem("device_action_unknown", f"{base}/action", f"{a.get('action')} is not in actions.", "Name an action that the manifest declares."))
         out += _ref_problems(f"{base}/requires", a.get("requires"))
     if tier == "system":
-        out.append(Problem("tier_level", "/tier", "Only Verified versions may be System Extensions in the catalog. Another server lists others only in Developer mode.", "Ask for a Verified review.", "warning"))
+        out.append(Problem("tier_level", "/tier", "The official repo lists System Extensions only in Verified versions. From another repo or a file, the owner sees a risk screen first.", "Ask for a Verified review to publish in the official repo.", "warning"))
     return out
 
 

@@ -37,8 +37,11 @@ def validate_file(doc: dict) -> list[mf.Problem]:
     return out
 
 
-def check_version(doc: dict, entry: dict, manifest: dict) -> list[mf.Problem]:
-    """The checks that the CI and the server run for one version against the manifest in its package (P4, P12)."""
+def check_version(doc: dict, entry: dict, manifest: dict, *, official: bool = True) -> list[mf.Problem]:
+    """The checks that the CI and the server run for one version against the manifest in its package (P4, P12).
+
+    `official=True` (the default, for the official repo and its CI): hooks, `tier: system` and `credentials.direct` need a Verified version.
+    `official=False` (a community repo or a file): they are allowed, and the server shows the owner a risk screen first."""
     out: list[mf.Problem] = []
     lv = risk.level(manifest)
     if entry.get("risk") != lv:
@@ -59,11 +62,11 @@ def check_version(doc: dict, entry: dict, manifest: dict) -> list[mf.Problem]:
             out.append(mf.Problem("extreme_source", "/kind", "A remote extension is never Extreme.", "Remove the Extreme permission."))
     if manifest.get("kind") != "remote" and not entry.get("commit"):
         out.append(mf.Problem("commit_missing", "/commit", "A version that is not remote needs the commit that it was built from.", "Add commit."))
-    if (manifest.get("permissions") or {}).get("credentials") and entry.get("level") != "verified":
+    if official and (manifest.get("permissions") or {}).get("credentials") and entry.get("level") != "verified":
         out.append(mf.Problem("credentials_level", "/level", "credentials.direct needs a Verified version.", "Ask for a Verified review, or remove credentials."))
-    if manifest.get("tier") == "system" and entry.get("level") != "verified":
+    if official and manifest.get("tier") == "system" and entry.get("level") != "verified":
         out.append(mf.Problem("tier_level", "/level", "A System Extension needs a Verified version.", "Ask for a Verified review, or remove tier: system."))
-    if manifest.get("hooks") and entry.get("level") != "verified":
+    if official and manifest.get("hooks") and entry.get("level") != "verified":
         out.append(mf.Problem("hooks_level", "/level", "Hooks need a Verified version.", "Ask for a Verified review, or remove hooks."))
     return out
 

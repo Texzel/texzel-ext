@@ -1,6 +1,6 @@
 [project]
 name = "texzel-ext"
-version = "0.3.0"
+version = "0.4.0"
 description = "The Texzel Extension SDK: build, test, sign and publish extensions for a Texzel server"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -14,11 +14,16 @@ classifiers = [
     "Programming Language :: Python :: 3",
 ]
 dependencies = [
-    "httpx>=0.27",
+    "httpx>=0.27,<1",
     "pyyaml>=6.0",
     "jsonschema>=4.21",
     "cryptography>=43",
     "packaging>=24",
+    "python-dateutil>=4.0,<5",
+    "icalendar>=7.1.3,<8",
+    "markdown-it-py>=4.3,<5",
+    "beautifulsoup4>=4.15,<5",
+    "tzdata>=2026.6",
     "pytest>=8.3",
     "texzel-proto>=1.0.1,<2",
     "tuf>=7.0.1",

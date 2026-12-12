@@ -28,7 +28,7 @@ The same tools are in the development MCP server: `texzel ext mcp`.
 * Never keep a secret in code, state, a log or an event. The sign in goes in `auth`, and the egress proxy adds it. Use `ctx.http` for every outside request.
 * A repeated event must give the same result. Send `event.id` or `ctx.idempotency_key` to the outside service.
 * Ask for the fewest permissions. Each scope in `permissions.data` opens only its routes. Use `ctx.api` for the Texzel API.
-* Raise `TryAgain`, `RateLimited`, `NeedsSignIn` or `Refused` to say what went wrong. Say in the message what the owner should do.
+* Raise `TryAgain`, `RateLimited`, `NeedsSignIn` or `Refused` to say what went wrong. Say in the message what the owner should do. `texzel_ext.web.call(ctx, method, url, ...)` does this for each answer of a service, and `texzel_ext.web.pages` reads a list that comes in pages.
 * Do not set `risk`. Texzel computes it.
 * Write plain English in every message the owner reads. One instruction in each sentence. No dashes as punctuation.
 
@@ -172,7 +172,7 @@ permissions:
 
 CODE_TASKS = '''"""@@TITLE@@ for Texzel: confirmed tasks go out, and tasks finished there come back as done."""
 
-from texzel_ext import Health, Item, Items, NeedsSignIn, RateLimited, Refused, TaskConnector, TryAgain
+from texzel_ext import Health, Item, Items, TaskConnector, web
 
 API = "https://api.example.com/v1"
 
@@ -183,16 +183,8 @@ def item_of(todo: dict) -> Item:
 
 class Service(TaskConnector):
     def call(self, ctx, method: str, path: str, **kwargs) -> dict:
-        r = ctx.http.request(method, API + path, **kwargs)
-        if r.status_code in (401, 403):
-            raise NeedsSignIn("The service did not accept your key. Sign in again.")
-        if r.status_code == 429:
-            raise RateLimited(after=int(r.headers.get("retry-after", "60")))
-        if r.status_code >= 500:
-            raise TryAgain(f"The service answered {r.status_code}.")
-        if r.status_code >= 400:
-            raise Refused(f"The service refused the request: {r.text[:200]}")
-        return r.json() if r.content else {}
+        """One request. A refused key, a slow down, a server error and a refusal become the errors that tell Texzel what to do."""
+        return web.call(ctx, method, API + path, **kwargs)
 
     def create(self, ctx, task) -> Item:
         body = {"title": task.title, "due": task.due or None, "client_key": ctx.idempotency_key}
@@ -275,7 +267,7 @@ permissions:
 
 CODE_CALENDAR = '''"""@@TITLE@@ for Texzel: your calendar events are read, so Texzel can use them for titles, speaker names and memos."""
 
-from texzel_ext import CalendarEvent, CalendarSource, Health, NeedsSignIn, RateLimited, Refused, TryAgain
+from texzel_ext import CalendarEvent, CalendarSource, Health, web
 
 API = "https://api.example.com/v1"
 
@@ -287,16 +279,8 @@ def event_of(raw: dict) -> CalendarEvent:
 
 class Service(CalendarSource):
     def call(self, ctx, method: str, path: str, **kwargs) -> dict:
-        r = ctx.http.request(method, API + path, **kwargs)
-        if r.status_code in (401, 403):
-            raise NeedsSignIn("The service did not accept your key. Sign in again.")
-        if r.status_code == 429:
-            raise RateLimited(after=int(r.headers.get("retry-after", "60")))
-        if r.status_code >= 500:
-            raise TryAgain(f"The service answered {r.status_code}.")
-        if r.status_code >= 400:
-            raise Refused(f"The service refused the request: {r.text[:200]}")
-        return r.json() if r.content else {}
+        """One request. A refused key, a slow down, a server error and a refusal become the errors that tell Texzel what to do."""
+        return web.call(ctx, method, API + path, **kwargs)
 
     def list_events(self, ctx, start: str, end: str) -> list[CalendarEvent]:
         got = self.call(ctx, "GET", f"/calendars/{ctx.settings['calendar']}/events", params={"from": start, "to": end})

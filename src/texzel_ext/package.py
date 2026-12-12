@@ -8,15 +8,20 @@ from __future__ import annotations
 
 import hashlib
 import io
+import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import manifest as mf
+from . import manifest as mf, scanmods
 
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)
 PLATFORMS = ("manylinux2014_x86_64", "manylinux2014_aarch64")
+PYTHONS = ("3.12", "3.13")
 SKIP_DIRS = {".git", ".venv", "dist", "tests", "dev", "__pycache__", ".pytest_cache", ".claude", "node_modules"}
 
 
@@ -46,12 +51,84 @@ def _project_files(root: Path, man: dict) -> dict[str, bytes]:
     return out
 
 
-def fetch_wheels(requirements: list[str], dest: Path) -> list[Path]:
-    """Download the dependency wheels for Python 3.12 on both machine types. Needs the network, so it is a separate step."""
+def project_files(root: Path, man: dict | None = None) -> dict[str, bytes]:
+    """The files that `build` puts in the package, by package name (no wheels, no SHA256SUMS). `texzel_ext.scan` reads a project folder through this."""
+    root = Path(root)
+    return _project_files(root, man if man is not None else mf.load(root))
+
+
+@dataclass
+class WheelPlan:
+    """What `fetch_wheels` found: the wheels to put in the package, and the wheels it left out because the SDK supplies them."""
+
+    keep: list[Path] = field(default_factory=list)
+    skipped: list[tuple[str, str]] = field(default_factory=list)  # (file name, why)
+
+    def lines(self) -> list[str]:
+        out = [f"Wheels in the package ({len(self.keep)}):"]
+        out += [f"  {p.name}  {p.stat().st_size / 1024:.0f} KB" for p in self.keep] or ["  none"]
+        if self.skipped:
+            out.append(f"Left out, because the SDK supplies them ({len(self.skipped)}):")
+            out += [f"  {n}  {why}" for n, why in self.skipped]
+        return out
+
+
+def _wheel_dist(path: Path) -> tuple[str, str]:
+    """(normalised distribution name, version) of a wheel file name."""
+    parts = path.name.removesuffix(".whl").split("-")
+    return re.sub(r"[-_.]+", "-", parts[0]).lower(), parts[1] if len(parts) > 1 else ""
+
+
+def fetch_wheels(requirements: list[str], dest: Path, *, run=subprocess.run, pip: list[str] | None = None) -> WheelPlan:
+    """Download the wheels of the requirements and of their dependencies, for Python 3.12 and 3.13 on both machine types, and say what goes in the package.
+    A wheel is left out when the SDK or one of its dependencies already supplies a top level name of it (it would replace the supplied one). A wheel with compiled
+    code stops the build, because Texzel does not load it. Needs the network, so it is a separate step. `run` and `pip` are for tests."""
+    from . import scan
+    pip = pip or [sys.executable, "-m", "pip"]
+    dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
-    for plat in PLATFORMS:
-        subprocess.run([sys.executable, "-m", "pip", "download", "--only-binary=:all:", "--python-version", "3.12", "--platform", plat, "--no-deps", "-d", str(dest), *requirements], check=True)
-    return sorted(dest.glob("*.whl"))
+    found: dict[str, Path] = {}
+    with tempfile.TemporaryDirectory(prefix="texzel-wheels-") as tmp:
+        for py in PYTHONS:
+            for plat in PLATFORMS:
+                stage = Path(tmp) / f"{py}-{plat}"
+                cmd = [*pip, "download", "--only-binary=:all:", "--python-version", py, "--platform", plat, "-d", str(stage), *requirements]
+                try:
+                    run(cmd, check=True, capture_output=True, text=True)
+                except FileNotFoundError as e:
+                    raise PackageError("pip is not installed. Install it with: python -m ensurepip") from e
+                except subprocess.CalledProcessError as e:
+                    why = ((e.stderr or "").strip().splitlines() or ["pip stopped."])[-1]
+                    raise PackageError(f"Texzel could not get wheels for {' '.join(requirements)} for Python {py} on {plat}. {why}") from e
+                for p in sorted(stage.glob("*.whl")):
+                    found.setdefault(p.name, p)
+        versions: dict[str, set[str]] = {}
+        for p in found.values():
+            name, version = _wheel_dist(p)
+            versions.setdefault(name, set()).add(version)
+        mixed = {n: v for n, v in versions.items() if len(v) > 1}
+        if mixed:
+            raise PackageError("These libraries need a different version for Python 3.12 and 3.13: " + ", ".join(f"{n} ({', '.join(sorted(v))})" for n, v in sorted(mixed.items()))
+                               + ". Pin one version of each in the requirements.")
+        plan = WheelPlan()
+        refused = []
+        for fname, p in sorted(found.items()):
+            data = p.read_bytes()
+            tops = scan.wheel_import_names(data)
+            supplied = sorted(tops & scanmods.SDK_SUPPLIED)
+            if supplied:
+                plan.skipped.append((fname, f"supplies {', '.join(supplied)}"))
+                continue
+            if scan.wheel_compiled(fname, data):
+                refused.append(fname)
+                continue
+            plan.keep.append(p)
+        if refused:
+            raise PackageError("; ".join(f"{n}: {scan.COMPILED_WHEEL_MESSAGE}" for n in refused))
+        for i, p in enumerate(plan.keep):
+            shutil.copyfile(p, dest / p.name)
+            plan.keep[i] = dest / p.name
+    return plan
 
 
 def build(root: Path, out_dir: Path | None = None, wheels: list[Path] | None = None) -> tuple[Path, str]:

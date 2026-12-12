@@ -5,21 +5,25 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import httpx
 
-from . import fixtures, manifest as manifestlib, routes
+from . import eventscope, fixtures, manifest as manifestlib, risk, routes, schedules
+from .schedules import More, Run
 from .errors import BlockedHost, ExtError, NeedsSignIn, RateLimited, Refused, SchemaError, Timeout, TryAgain, UnexpectedRequest
 from .ext import VAULT_MAX_BYTES, Ctx, Extension, Log, State, TaskConnector, health_of, vault_path_ok
 from .models import CalendarEntry, CalendarEvent, Decision, Event, Health, Item, Items, Link, Option, Task
 from .protocol import _check, action_schemas
 from .fakedevice import FakeDeviceService  # noqa: F401 - re-exported for the tests of a sign in with a code
+from .fakeoauth import FakeOAuthService  # noqa: F401 - re-exported for the tests of a browser sign in
+from .oauthbrowser import inject_hosts
 from .signing import signed_request, test_keypair  # noqa: F401 - re-exported: the names testing.md gives
 
-__all__ = ["FakeDeviceService", "Harness", "Outcome", "SyncRig", "fixtures", "signed_request", "test_keypair", "UnexpectedRequest", "BlockedHost", "SchemaError"]
+__all__ = ["FakeDeviceService", "FakeOAuthService", "Harness", "Outcome", "ScheduleOutcome", "SyncRig", "fixtures", "signed_request", "test_keypair", "UnexpectedRequest", "BlockedHost", "SchemaError"]
 __test__ = False  # this module has no tests for pytest to collect
 
 
@@ -28,6 +32,24 @@ class Outcome:
     ok: bool = True
     error: str | None = None  # try_again | rate_limited | needs_sign_in | refused | timeout
     message: str = ""
+
+
+@dataclass
+class ScheduleOutcome:
+    """The result of `Harness.run_schedule`. `calls` is how many times the handler ran, `waits` the `after` of each `More`, and `stopped` is `calls` or `time` when the server
+    would have ended the run at a limit."""
+
+    ok: bool = True
+    error: str | None = None
+    message: str = ""
+    calls: int = 0
+    waits: list = field(default_factory=list)
+    stopped: str = ""
+
+
+def _when(value) -> datetime:
+    d = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
 
 
 def _outcome_of(err: Exception) -> Outcome:
@@ -132,6 +154,12 @@ class Harness:
         self.scopes = set((self.manifest.get("permissions") or {}).get("data") or [])
 
     # ----- set up -----
+    def fake_sign_in(self, token: str = "fake-sign-in-token") -> "Harness":
+        """Pretend that the owner signed in (`auth.type` oauth2 or oauth2_device). The harness then adds `token` as the `auth.inject` header, and only for the hosts of `auth.inject`
+        (over https), as the proxy does. The extension still never sees it: `h.http` calls show the header, `ctx` shows nothing."""
+        self.sign_in = token
+        return self
+
     @staticmethod
     def _find_manifest(root: Path | None) -> dict:
         for base in [root or Path.cwd(), *(root or Path.cwd()).parents]:
@@ -141,7 +169,7 @@ class Harness:
 
     def _hosts(self) -> set[str]:
         out = set()
-        for h in (self.manifest.get("permissions") or {}).get("network") or []:
+        for h in risk.hosts(self.manifest):
             if h.startswith("{settings."):
                 val = self.settings.get(h[len("{settings."):-1], "")
                 if val:
@@ -157,10 +185,13 @@ class Harness:
                 if host not in self._hosts() and not (self.manifest.get("permissions") or {}).get("network_any"):
                     raise BlockedHost(f"{host} is not in permissions.network. The egress proxy would refuse this request.")
                 inj = (self.manifest.get("auth") or {}).get("inject") or {}
-                inj_host = inj.get("host", "").lower()
-                if inj_host.startswith("{settings."):  # the host of a url setting that the owner typed
-                    inj_host = (urlsplit(str(self.settings.get(inj_host[len("{settings."):-1], ""))).hostname or "").lower()
-                if inj and self.sign_in is not None and inj_host == host:
+                inj_hosts = set()
+                for named in inject_hosts(inj):
+                    named = named.lower()
+                    if named.startswith("{settings."):  # the host of a url setting that the owner typed
+                        named = (urlsplit(str(self.settings.get(named[len("{settings."):-1], ""))).hostname or "").lower()
+                    inj_hosts.add(named)
+                if inj and self.sign_in is not None and host in inj_hosts and (request.url.scheme == "https" or not inj.get("hosts")):  # a list of hosts is a browser sign in: https only
                     secret = self.sign_in
                     fmt = inj["format"].replace("{secret}", str(secret)).replace("{basic}", __import__("base64").b64encode(str(secret).encode()).decode())
                     request.headers[inj["header"]] = fmt  # the harness acts as the proxy
@@ -232,6 +263,11 @@ class Harness:
 
     def fire(self, type: str, fixture: str | None = None, payload: dict | None = None) -> Outcome:  # noqa: A002
         ev = self.event(type, fixture, payload)
+        if payload is None:  # a sample event is cut as the server would cut it. A payload that the test passes is sent as written
+            cut = eventscope.cut_event(ev.to_dict(), self.scopes, ev.payload.get("extension"))
+            if cut is None:
+                return Outcome(False, "not_sent", f"Texzel would not send {ev.type} to this extension: it has no scope for it.")
+            ev = Event.from_dict(cut)
         fn = self.ext.handler_for(ev.type)
         if fn is None:
             return Outcome(False, "refused", f"The extension has no handler for {ev.type}.")
@@ -249,6 +285,48 @@ class Harness:
 
     def fire_twice(self, type: str, fixture: str | None = None, payload: dict | None = None) -> tuple[Outcome, Outcome]:  # noqa: A002
         return self.fire(type, fixture, payload), self.fire(type, fixture, payload)
+
+    # ----- schedules -----
+    def run_schedule(self, name: str, scheduled_for: str | datetime | None = None, *, catch_up: bool = False, manual: bool = False) -> "ScheduleOutcome":
+        """Run the handler of a schedule as the server does: the first call, then a call after each `More`, with the saved state, until it returns something else, fails, or passes
+        a limit (200 calls, or 6 hours from the first call to the last). No real waiting: the `after` seconds are added up. A failed call ends the run."""
+        fn = self.ext.schedule_handlers.get(name)
+        if fn is None:
+            return ScheduleOutcome(False, "refused", f"The extension has no handler for the schedule {name}.")
+        when = _when(scheduled_for or self.now)
+        res, elapsed = ScheduleOutcome(), 0
+        while True:
+            res.calls += 1
+            ctx = self._ctx(f"schedule:{name}:{when.isoformat()}:{res.calls}")
+            try:
+                got = fn(ctx, Run(name, when, catch_up, manual, res.calls))
+            except Exception as e:  # noqa: BLE001
+                if isinstance(e, (UnexpectedRequest, BlockedHost, SchemaError)):
+                    self._commit(ctx, False)
+                    raise
+                self._commit(ctx, False)
+                o = _outcome_of(e)
+                res.ok, res.error, res.message = False, o.error, o.message
+                return res
+            self._commit(ctx, True)
+            if not isinstance(got, More):
+                return res
+            res.waits.append(got.after)
+            elapsed += got.after
+            if res.calls >= schedules.MAX_CALLS:
+                res.stopped = "calls"
+                return res
+            if elapsed > schedules.MAX_RUN_SECONDS:
+                res.stopped = "time"
+                return res
+
+    def due_times(self, name: str, start: str | datetime, end: str | datetime, tz: str = "UTC") -> list[datetime]:
+        """The times that the schedule is due after `start`, up to `end`, in the time zone `tz` (the owner's). It reads the cron text of the manifest."""
+        return schedules.due_between(self.manifest["schedules"][name]["cron"], tz, _when(start), _when(end))
+
+    def run_due(self, name: str, start: str | datetime, end: str | datetime, tz: str = "UTC") -> list["ScheduleOutcome"]:
+        """Run the handler once for each due time between `start` and `end`, as the server does with a clock that runs on."""
+        return [self.run_schedule(name, t) for t in self.due_times(name, start, end, tz)]
 
     # ----- actions, options, test, hooks -----
     def action(self, action_id: str, inputs: dict, from_ai: bool = False):

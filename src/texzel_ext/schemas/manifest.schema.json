@@ -302,6 +302,20 @@
         }
       }
     },
+    "schedules": {
+      "description": "Code extensions only. Times when Texzel calls the extension by itself, in the owner's time zone. The key is the name, and `@ext.schedule(name)` is the handler. At most 10, and at least 15 minutes between two runs of one schedule. The owner sees each one, can change its time, pause it and press Run now.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,39}$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cron", "title"],
+        "properties": {
+          "cron": {"description": "Five fields: minute, hour, day of month, month, day of week. `0 18 * * 5` is every Friday at 18:00. Digits, `*`, `,`, `-` and `/` only.", "type": "string"},
+          "title": {"description": "What the owner reads, for example Weekly digest.", "type": "string"}
+        }
+      }
+    },
     "actions": {
       "description": "Remote and code extensions. Actions that a workflow step can use.",
       "type": "array",
@@ -360,11 +374,11 @@
           "items": {"enum": ["recordings:read", "transcript:read", "audio:read", "recordings:write", "tasks:read", "tasks:write", "events:read", "instruction:read", "calendar:read", "calendar:write", "vault:write", "workflows:read", "uploads:write", "devices:read", "images:read", "images:write", "appdata:read"]}
         },
         "network": {
-          "description": "Code extensions only. The exact host names the extension may connect to. No wildcards, no IP addresses, no ports. {settings.<name>} stands for the host of a url setting that the owner types, for a service the owner hosts.",
+          "description": "Code extensions only. The exact host names the extension may connect to, each as a plain host name or as {host, sends, why}. No wildcards, no IP addresses, no ports. {settings.<name>} stands for the host of a url setting that the owner types, for a service the owner hosts.",
           "type": "array",
           "uniqueItems": true,
           "maxItems": 20,
-          "items": {"$ref": "#/$defs/host"}
+          "items": {"oneOf": [{"$ref": "#/$defs/host"}, {"$ref": "#/$defs/networkItem"}]}
         },
         "unconfirmed_tasks": {
           "description": "true: the extension also receives events of tasks that the owner has not confirmed yet.",
@@ -377,7 +391,7 @@
           "default": false
         },
         "oauth_device": {
-          "description": "true: Texzel signs in to the service for the extension with a device code (auth.type oauth2_device), and keeps and renews the tokens, sealed. The extension never sees a token. Moderate. It needs auth.type oauth2_device and a setting client_id.",
+          "description": "true: Texzel signs in to the service for the extension, with a device code (auth.type oauth2_device) or in the browser (auth.type oauth2), and keeps and renews the tokens, sealed. The extension never sees a token. Moderate. It needs one of these auth types and a setting client_id.",
           "type": "boolean",
           "default": false
         },
@@ -428,7 +442,7 @@
       "if": {"properties": {"kind": {"const": "remote"}}},
       "then": {
         "required": ["url"],
-        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["contents"]}, {"required": ["hooks"]}, {"required": ["auth"]}]},
+        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["contents"]}, {"required": ["hooks"]}, {"required": ["schedules"]}, {"required": ["auth"]}]},
         "properties": {"permissions": {"not": {"anyOf": [{"required": ["network"]}, {"required": ["network_any"]}, {"required": ["credentials"]}, {"required": ["limits"]}, {"required": ["background"]}]}}}
       }
     },
@@ -436,7 +450,7 @@
       "if": {"properties": {"kind": {"const": "no-code"}}},
       "then": {
         "required": ["contents"],
-        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["url"]}, {"required": ["hooks"]}, {"required": ["actions"]}, {"required": ["connector"]}, {"required": ["auth"]}, {"required": ["events"]}]},
+        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["url"]}, {"required": ["hooks"]}, {"required": ["schedules"]}, {"required": ["actions"]}, {"required": ["connector"]}, {"required": ["auth"]}, {"required": ["events"]}]},
         "properties": {"permissions": {"not": {"anyOf": [{"required": ["network"]}, {"required": ["network_any"]}, {"required": ["credentials"]}, {"required": ["limits"]}, {"required": ["background"]}]}}}
       }
     },
@@ -516,6 +530,17 @@
         "rules": {"type": "array", "maxItems": 40, "items": {"type": "object"}}
       }
     },
+    "networkItem": {
+      "description": "A host with what the author says goes there. `sends` lists data scopes from permissions.data, and the owner sees that this host gets those kinds of data. A plain host name means the host can get anything the extension reads. Texzel cannot see inside a request, and the sandbox holds the data scopes, not the split per host.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["host"],
+      "properties": {
+        "host": {"$ref": "#/$defs/host"},
+        "sends": {"type": "array", "uniqueItems": true, "maxItems": 20, "items": {"type": "string", "pattern": "^[a-z_]+:[a-z_]+$"}},
+        "why": {"description": "One sentence, in the author's words, that the owner sees next to the host.", "type": "string", "minLength": 1, "maxLength": 200}
+      }
+    },
     "host": {
       "description": "A host name such as api.todoist.com, or {settings.<name>} for the host of a url setting.",
       "type": "string",
@@ -546,12 +571,14 @@
       "not": {"required": ["enum", "options"]}
     },
     "inject": {
-      "description": "The egress proxy adds the secret to every request to this host. The extension never sees the secret.",
+      "description": "The egress proxy adds the secret to every request to this host (host), or to each of up to 5 hosts (hosts, for a browser sign in: auth.type oauth2). The extension never sees the secret.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["host", "header", "format"],
+      "required": ["header", "format"],
+      "oneOf": [{"required": ["host"]}, {"required": ["hosts"]}],
       "properties": {
         "host": {"$ref": "#/$defs/host"},
+        "hosts": {"description": "Up to 5 hosts, each also in permissions.network. For a browser sign in the secret is added only over https.", "type": "array", "items": {"$ref": "#/$defs/host"}, "minItems": 1, "maxItems": 5, "uniqueItems": true},
         "header": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$"},
         "format": {"description": "The header value. {secret} is the API key or the access token. For basic, {basic} is base64 of user:password.", "type": "string", "pattern": "\\{(secret|basic)\\}"}
       }
@@ -568,6 +595,11 @@
         "authorize_url": {"type": "string", "pattern": "^https://"},
         "token_url": {"type": "string", "pattern": "^https://"},
         "device_url": {"type": "string", "pattern": "^https://"},
+        "revoke_url": {"description": "Browser sign in, optional. Texzel sends the token here when the owner signs out or removes the extension.", "type": "string", "pattern": "^https://"},
+        "issuer": {"description": "Browser sign in, optional. When set, the answer of the service must carry this iss (RFC 9207) or it is refused.", "type": "string", "pattern": "^https://"},
+        "authorize_params": {"description": "Browser sign in, optional. Extra fields for the authorization address, for example access_type: offline. Only a short list of names is allowed. texzel ext validate names them.", "type": "object", "maxProperties": 8, "additionalProperties": {"type": "string", "maxLength": 200}},
+        "client_auth": {"description": "Browser sign in. body (default): the client secret is a form field. basic: it is sent as basic sign in at the token address.", "enum": ["body", "basic"], "default": "body"},
+        "scope_separator": {"description": "Browser sign in. space (default) or comma between the scopes in the authorization address.", "enum": ["space", "comma"], "default": "space"},
         "scopes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
         "client": {"description": "owner: the owner registers their own app and pastes its client id (and secret). This is the only choice in schema 1.", "const": "owner", "default": "owner"}
       },

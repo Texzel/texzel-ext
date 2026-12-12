@@ -1,7 +1,7 @@
 """The one protocol (build contract D8, F1 to F3). Texzel sends the same requests to a remote extension over HTTPS and to a code extension over a
 local socket. `dispatch` is the code path of the second: it takes a request address and a body, and calls your handlers.
 
-Addresses: /events, /actions/<id>, /test, /options/<setting>, /lifecycle, /hooks/<point>, /tasks/create, /tasks/update, /tasks/delete, /tasks/list,
+Addresses: /events, /actions/<id>, /schedules/<name>, /test, /options/<setting>, /lifecycle, /hooks/<point>, /tasks/create, /tasks/update, /tasks/delete, /tasks/list,
 /calendar/list, /calendar/create, /calendar/delete. The answers are the bodies of docs/extensions/remote-extensions.md and connectors.md.
 """
 
@@ -24,6 +24,7 @@ from jsonschema import Draft202012Validator
 from .errors import ExtError, RateLimited, SchemaError, TryAgain
 from .ext import Ctx, Extension, State, TaskConnector, CalendarSource, health_of
 from .models import CalendarEntry, Decision, Event, Health, Item, Items, Link, Option, Task
+from .schedules import More, Run
 
 
 @dataclass
@@ -106,6 +107,13 @@ def _route(ext: Extension, manifest: dict, path: str, body: dict, ctx: Ctx):
         out = fn(ctx, inputs) or {}
         _check(output_schema, out, "The answer does not match the output of the action")
         return {"output": out}
+    if path.startswith("/schedules/"):
+        name = path.split("/", 2)[2]
+        fn = ext.schedule_handlers.get(name)
+        if fn is None:
+            return 404, {"error": "invalid", "message": f"This extension has no schedule {name}."}
+        got = fn(ctx, Run.from_dict(body.get("run") or {"name": name}))
+        return {"more": got.to_dict()} if isinstance(got, More) else {}
     if path == "/test":
         if ext.test_handler is None:
             return Health.ok().to_dict()

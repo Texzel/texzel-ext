@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from . import index as indexlib, manifest as mf, package, signing
+from . import index as indexlib, manifest as mf, package, pypi, scan as scanlib, signing
 
 
 def _name(url: str) -> str:
@@ -59,7 +59,7 @@ def check_index(root: Path, artifacts: Path, *, account: str, texzel_public: str
             data = pkg.read_bytes()
             try:
                 indexlib.verify_artifact(data, entry, doc, sig.read_text(), texzel_public)
-                man, _ = package.read(data)
+                man, files = package.read(data)
             except (signing.SignatureError, package.PackageError, ValueError) as e:
                 add(tag, mf.Problem("artifact_invalid", "", str(e), "Build and sign the package again, and make the index file again."))
                 continue
@@ -68,7 +68,14 @@ def check_index(root: Path, artifacts: Path, *, account: str, texzel_public: str
             for p in mf.validate(man):
                 if p.level == "error":
                     add(tag, p)
-            for p in indexlib.check_version(doc, entry, man):
+            for p in indexlib.check_version(doc, entry, man, official=True):
+                add(tag, p)
+            try:
+                known = pypi.published(files)
+            except pypi.PyPIUnavailable as e:
+                add(tag, mf.Problem("pypi_unavailable", "", str(e), "Run the check again later."))
+                continue
+            for p in scanlib.scan(files, man, known_wheels=known).problems(notes=False):  # undeclared access and code that the scanner cannot read: refused here as at every install
                 add(tag, p)
     rv, rs = root / "revoked.yaml", root / "revoked.yaml.minisig"
     if rv.is_file():

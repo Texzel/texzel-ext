@@ -57,7 +57,7 @@ def sdk_on_path(monkeypatch):
 
 
 def test_public_names_are_exactly_these():
-    assert sorted(texzel_ext.__all__) == sorted(["CalendarEntry", "CalendarEvent", "CalendarSource", "Changed", "Decision", "Extension", "Health", "Item", "Items", "NeedsSignIn", "Option", "RateLimited", "Refused", "StateFull", "TaskConnector", "TryAgain"])
+    assert sorted(texzel_ext.__all__) == sorted(["CalendarEntry", "CalendarEvent", "CalendarSource", "Changed", "Decision", "Extension", "Health", "Item", "Items", "More", "NeedsSignIn", "Option", "RateLimited", "Refused", "StateFull", "TaskConnector", "TryAgain"])
     for n in texzel_ext.__all__:
         assert hasattr(texzel_ext, n)
 

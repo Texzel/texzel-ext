@@ -12,7 +12,7 @@ texzel-ext writes a working extension project for you and checks your code again
 * The validator checks the manifest against a JSON Schema, then checks your code against the manifest. A hostname in your source that is missing from `permissions.network` (the manifest's list of allowed hosts) is an error that names the file and line.
 * Texzel works out the risk level (`safe`, `moderate` or `extreme`) from the permissions you ask for. A manifest that sets `risk` itself is an error.
 * The test harness runs your handlers with no server and no network. You mock each host you call with `h.http.get(url).respond(...)` (see [The first test](#the-first-test)). A request nobody mocked raises `UnexpectedRequest`. A request to a host outside `permissions.network` raises `BlockedHost`.
-* 240 event types ship with sample events (example event records for your tests). `texzel ext events` lists them. The test suite checks each sample against its JSON Schema.
+* 243 event types ship with sample events (example event records for your tests). `texzel ext events` lists them. The test suite checks each sample against its JSON Schema.
 * A package is deterministic: two builds of the same source give the same bytes. Signatures use the minisign file format.
 * The built wheel (the installable package file) works with no Texzel server installed. This repository's own test (`tests/test_clean_install.py`) builds the wheel, installs it in a clean venv and runs `new`, `test` and `package`.
 
@@ -21,7 +21,7 @@ texzel-ext writes a working extension project for you and checks your code again
 Python 3.12 or 3.13. The package declares `requires-python = ">=3.12,<3.14"`, so pip refuses Python 3.14. Install from the GitHub release tags, because neither package is on PyPI yet. texzel-ext needs texzel-proto (the device protocol), so name both:
 
 ```
-pip install "texzel-proto @ git+https://github.com/Texzel/texzel-proto.git@v1.0.1" "texzel-ext @ git+https://github.com/Texzel/texzel-ext.git@v0.3.0"
+pip install "texzel-proto @ git+https://github.com/Texzel/texzel-proto.git@v1.0.1" "texzel-ext @ git+https://github.com/Texzel/texzel-ext.git@v0.4.0"
 ```
 
 Make a task connector, test it and package it:
@@ -185,7 +185,31 @@ permissions:
 
 The `device_url` and `token_url` hosts must be in `network`. The owner types a short code on the service's page, and the extension never sees the tokens.
 
-The permissions that make a manifest `extreme` look like this. `credentials.direct` lists the hosts whose raw sign in tokens the extension may read (each host must also be in `network`, at most 5, and only Verified versions may use it, see [How a server trusts a signing key](#how-a-server-trusts-a-signing-key)). `limits` raises the memory above the default 256 MB (`memory_mb` from 257 to 1024) or gives more CPU (`cpu: high`). An `extreme` manifest also needs `source` and an open source `licence`.
+A service that signs in in the browser (OAuth 2 with PKCE) uses `auth.type: oauth2`, the settings `client_id` and `client_secret` (with `secret: true`) and the same `oauth_device: true`. The owner registers their own app at the service. Texzel sends the owner to the service, takes the answer at `<public_url>/extensions/<id>/oauth/callback` or from an address that the owner pastes, asks the `token_url` for the tokens, keeps them sealed and renews them. The extension never sees a token. `inject` may name up to 5 hosts, each in `network`, and the token is added only for them and only over `https`. This manifest passes `texzel ext validate` with level `moderate`:
+
+```yaml
+settings:
+  client_id: {type: string, title: Client ID, required: true}
+  client_secret: {type: string, title: Client secret, secret: true}
+auth:
+  type: oauth2
+  authorize_url: https://accounts.example.com/oauth/authorize
+  token_url: https://accounts.example.com/oauth/token
+  revoke_url: https://accounts.example.com/oauth/revoke    # optional: sign out and removal send the token here
+  issuer: https://accounts.example.com                     # optional: the answer must carry this iss
+  scopes: [tasks.read, tasks.write]
+  authorize_params: {access_type: offline, prompt: consent}   # a short list of names: access_type, prompt, login_hint, hd, include_granted_scopes, owner, user_scope, team, audience, resource, display, ui_locales, max_age
+  client_auth: body                                        # or basic: the secret as basic sign in at the token address
+  inject: {hosts: [api.example.com, tasks.example.com], header: Authorization, format: "Bearer {secret}"}
+permissions:
+  data: [tasks:read, tasks:write]
+  network: [accounts.example.com, api.example.com, tasks.example.com]
+  oauth_device: true
+```
+
+The names `redirect_uri`, `state`, `client_id`, `client_secret`, `scope`, `response_type`, `code_challenge` and `code_challenge_method` are set by Texzel and refused in `authorize_params`. The host of `token_url` and `revoke_url` must be in `network`, so the owner sees it on the permission screen. In tests, `FakeOAuthService("google" | "notion" | "slack")` plays the service, and `Harness(...).fake_sign_in()` and `texzel ext dev` fake the sign in. The Texzel server release that vendors this SDK runs this sign in.
+
+The permissions that make a manifest `extreme` look like this. `credentials.direct` lists the hosts whose raw sign in tokens the extension may read (each host must also be in `network`, at most 5, and the official repo lists it only in Verified versions, see [How a server trusts a signing key](#how-a-server-trusts-a-signing-key)). `limits` raises the memory above the default 256 MB (`memory_mb` from 257 to 1024) or gives more CPU (`cpu: high`). An `extreme` manifest also needs `source` and an open source `licence`.
 
 ```yaml
 permissions:
@@ -244,6 +268,12 @@ A signature shows only that the holder of a key signed the package. The server d
 
 ## Usage
 
+### Schedules and event scopes
+
+**Schedules.** `schedules: {digest: {cron: "0 18 * * 5", title: Weekly digest}}` in the manifest, and `@ext.schedule("digest")` on a function `(ctx, run)` in the code. The server owns the clock, in the owner's time zone, and calls the handler with a fresh token. `run` has `name`, `scheduled_for`, `catch_up`, `manual`, `call` and `first`. Return `More(after=5)` (1 to 900 seconds) to be called again with `ctx.state`, for a long job. It is not a failure. A run ends after 200 calls or 6 hours. The shortest step is 15 minutes and an extension has at most 10 schedules. Only code extensions have them. The scanner reports the schedules it finds (`ScanResult.schedules`), and a schedule without a handler, or a handler without a schedule, is an error. In tests, `Harness.run_schedule(name)`, `due_times(name, start, end, tz)` and `run_due(...)` run the handlers over a fake clock with no waiting. `texzel_ext.schedules` has the cron reader (`parse`, `next_after`, `due_between`, `describe`) that the server uses too. The full page is in the Texzel docs, "Schedules".
+
+**Event scopes.** `texzel_ext.eventscope` reads `schemas/event-scopes.json`, the table of the server (`texzel_server/eventscope.py`) as data. `view` and `cut_event` give an event as the server sends it to an extension with the scopes of `permissions.data`. `Harness.fire` and `texzel ext fire` use it, so a field that needs a scope that you did not ask for is left out and `redacted` names it. A payload that the test passes is sent as written. `texzel ext validate` warns with `event_scope`.
+
 ### Python API
 
 The public names are `texzel_ext.__all__`. A test pins the list.
@@ -297,13 +327,15 @@ The command is `texzel ext <command>`. Every command takes `--json` (print one J
 | `test` | Validate, run `pytest` on `tests/`, check that the `sample` of every action fits its `output` schema and every declared event has a sample event, and run the extension once per declared event with the network closed. An action is a named operation that the manifest declares under `actions`, with an `inputs` schema, an `output` schema and a `sample` (an example answer). |
 | `dev` | Run your extension on your computer against a fake Texzel server on 127.0.0.1. Options: `--setting K=V`, `--secret K=V`, `--route HOST=URL`, `--port`. See [Trying an extension with dev](#trying-an-extension-with-dev). |
 | `fire TYPE`, `call WHAT`, `logs` | With `dev` running: send it a sample event, call one handler (`test`, `list_items`, `options NAME` or `action NAME`), and print the lines your code logged. |
-| `events [TYPE]` | List the 240 event types and their samples. With a type: print a sample, or the schema (`--schema`), or the sample names (`--fixtures`). |
+| `events [TYPE]` | List the 243 event types and their samples. With a type: print a sample, or the schema (`--schema`), or the sample names (`--fixtures`). |
 | `schema NAME` | Print `manifest`, `events` or `index`, the JSON Schemas that ship in the package. |
-| `package` | Build `dist/<id>-<version>.tzx`. Options: `--out`, `--skip-tests`, `--wheels`. |
+| `package` | Build `dist/<id>-<version>.tzx`. Options: `--out`, `--skip-tests`, `--wheels LIB ...`. With `--wheels`, the libraries and their dependencies are downloaded for Python 3.12 and 3.13 on both machine types. The command prints the full list, leaves out what the SDK supplies, and stops for a library with compiled code. |
 | `keygen`, `sign FILE`, `verify FILE` | Make a key pair, write `FILE.minisig`, check a signature and the `SHA256SUMS` file. |
 | `publish --artifact-url URL` | Build your file for the public extension index. `--dry-run` prints it. With `--index GIT_ADDRESS` it clones the index, adds the file on a new branch and pushes the branch. See [The extension index](#the-extension-index). |
 | `index-check` | Run the checks of the index CI on a checkout of the index. |
 | `install SOURCE` | Send a package (a file or an https address) to a server with `--server` (the server's https address, such as `https://texzel.example.net`) and `--token`. The token must be a full access API token of that server. The server's quickstart says to make it under Settings > Security. The owner then confirms the install in the server's settings. |
+| `scan` | Read the code and say what it uses, without running it. `--package FILE.tzx` scans a package. See [What the scanner reads](#what-the-scanner-reads). |
+| `push FILE` | Send a built package to the incoming slot of its extension on a server (`--server`, `--token`, `--signature`). The owner presses Update there. See [Repos, format 1](#repos-format-1). |
 | `egress` | Show what each installed extension may reach now. Needs `--server`, and an API token with the `boundary:read` scope (a scope of the server's API token, not one for `permissions.data`). This SDK does not make tokens. |
 | `mcp` | Start a development MCP server (the protocol coding assistants use for tools) on standard input and output. See [Using mcp with a coding assistant](#using-mcp-with-a-coding-assistant). |
 
@@ -327,6 +359,205 @@ $ texzel ext call test
 
 Here `fire` sends the default sample of that event type and `call test` runs the health check. To see what your code logged, run `texzel ext logs`.
 
+### What you can use
+
+Your code may import the standard library modules in the list further down, the packages below, the helpers of `texzel_ext`, and the wheels you bundle. The scanner refuses the rest. A package that the SDK supplies is installed once for all extensions, so you do not bundle it and it does not grow your package.
+
+**Packages the SDK supplies**
+
+| Package | Use it for | Short example |
+|---|---|---|
+| `httpx` (`<1`) | HTTP calls outside `ctx.http`, for example in tests | `httpx.Client()` |
+| `yaml` | Safe YAML only (`safe_load`, `safe_dump`) | `yaml.safe_load(text)` |
+| `packaging` | Version numbers and ranges | `packaging.version.Version("1.2") < packaging.version.Version("1.10")` |
+| `jsonschema` | Check data against a schema | `jsonschema.validate(data, schema)` |
+| `cryptography` | Signatures and tokens (not its `bindings`) | `from cryptography.hazmat.primitives import hashes` |
+| `dateutil` | Dates and repeat rules. Only `parser`, `relativedelta`, `rrule`, `tz`, `utils`. Not `tz.win`, `tzwin`, `zoneinfo` or `easter` | `from dateutil.relativedelta import relativedelta` then `date + relativedelta(months=1)` |
+| `icalendar` | Read and write iCal files | `from icalendar import Calendar` then `Calendar.from_ical(text)` |
+| `markdown_it` | Markdown. Only `MarkdownIt` and `markdown_it.token` | `MarkdownIt("js-default").render("# Title")` |
+| `bs4` | Read HTML. Only `BeautifulSoup`, `Tag`, `NavigableString`, `Comment`. Always name the parser | `BeautifulSoup(html, "html.parser").get_text()` |
+
+Their own dependencies (`typing_extensions`, `mdurl`, `soupsieve`, `tzdata`) are installed too, and your code may not import them. `zoneinfo` finds its data in `tzdata`, so time zones work with no system files.
+
+**Helpers of `texzel_ext`**
+
+These are small, typed modules with a docstring on each name. They use the packages above and your `ctx.http`. None takes code, a module or a file path, and none opens its own connection, so they give your code no way around the scanner or the proxy. Each module lists its public names in `__all__`, and only those names can be imported.
+
+| Module | Use it for | Short example |
+|---|---|---|
+| `texzel_ext.web` | One call that turns each answer into the right error, lists in pages, a Retry-After value, AWS signing, webhook checks | `web.call(ctx, "GET", API + "/items")` |
+| `texzel_ext.text` | Markdown to safe HTML, HTML to plain text or Markdown, Markdown to blocks | `text.to_html("# Hi <script>")` |
+| `texzel_ext.dates` | ISO dates with a time zone, a move between zones, repeat rules | `dates.parse("2026-03-08T02:30", tz="America/New_York")` |
+| `texzel_ext.ical` | Read events with repeats, write an event or a task | `ical.read(text, after=a, before=b)` |
+| `texzel_ext.vcard` | Read and write contacts (vCard 2.1, 3.0, 4.0) | `vcard.parse(text)` |
+| `ctx.recordings` | One recording of the owner, with its tasks and lines | `ctx.recordings.markdown(recording_id)` |
+
+```python
+from texzel_ext import dates, ical, text, vcard, web
+
+rows = list(web.pages(ctx, API + "/items", kind="cursor", items="data", cursor_param="after"))   # one list from many pages
+wait = web.retry_after("Wed, 21 Oct 2026 07:28:00 GMT")                                           # seconds, never more than a day
+ok = web.verify_hmac(secret, body, header, prefix="sha256=")                                      # same time for a right and a wrong value
+headers = web.sigv4("GET", url, region="eu-west-1", access_key=key, secret_key=secret)            # headers to send to an AWS service
+html = text.to_html(note)           # raw HTML is shown as text, and a link must be http, https, mailto, tel or a relative address
+start = dates.parse("2026-03-06T09:00", tz="America/New_York")
+days = dates.repeat("FREQ=DAILY;COUNT=5", start, after=start, before=later)   # 09:00 on the wall clock, also over a change of the clock
+events = ical.read(file_text, after=start, before=later, tz="Europe/Paris")   # repeats, EXDATE, RDATE and changed copies are done
+file_text = ical.write_event("Call", start, rule="FREQ=WEEKLY;COUNT=4")
+people = vcard.parse(vcf_text)
+note = ctx.recordings.markdown(recording_id)   # needs transcript:read in permissions.data
+```
+
+* `ctx.recordings` reads `GET /api/v1/recordings/{id}`, the route that exists today. The scanner shows it as the scope `transcript:read`. An unknown id gives `None`. An id that is not `A-Z`, `a-z`, `0-9`, `_` or `-` (1 to 100 characters) is refused before any request.
+* Rules by the hour or faster (`HOURLY`, `MINUTELY`, `SECONDLY`) are not supported. A repeat rule works for at most 10 years at a time and gives at most 2000 times. A rule that never matches (for example 30 February) is refused at once.
+* A hostile input stops with a plain message. Markdown is limited to 50,000 characters and 100 levels, HTML to 500,000 characters. An iCal file is limited to 5 MB, 20 levels, 5000 events and a time limit (`ical.CalendarTooBig`). A vCard file is limited to 5 MB, 5000 cards and 10,000 characters a line (`vcard.VCardTooBig`).
+* The generated projects (`texzel ext new`) call `web.call` and do not carry a copy of it.
+
+**Bundle any other library from PyPI.** Run `texzel ext package --wheels feedparser`. The command downloads the wheel and the wheels it needs, for Python 3.12 and 3.13 on `x86_64` and `aarch64`. It prints the full list and leaves out what the SDK supplies. Then `import feedparser` in your code, and `texzel ext test` loads the wheel as a zip file, as the runtime does. These rules hold:
+
+* The library must be pure Python. A wheel with a `.so`, `.pyd`, `.dll` or `.dylib` file, or with a platform tag, is refused with "This library has compiled code, which Texzel does not load." (Python does not import compiled files from a zip.) Word files, spreadsheets with formulas and images need a call to the server instead.
+* The wheel must be the file that PyPI publishes for that name and version. Texzel does not read what is inside a library, so the owner sees the list of libraries before install.
+* A wheel may not ship a top level name that the SDK or its dependencies supply (`dateutil`, `idna`, `typing_extensions` and the like). It would replace the supplied one.
+* Fetch with `ctx.http`, then give the bytes to the library. A library that makes its own connection does not get the sign in of the extension.
+
+### What the scanner reads
+
+`texzel_ext.scan` reads a package and says what its code does. It never imports, runs or compiles the code: it only parses the Python source with `ast`, so a module with an import side effect does nothing (a test proves it). The server, `texzel ext validate`, `texzel ext scan` and the index CI all call the same function, so they never disagree.
+
+```python
+from texzel_ext import package, scan
+
+manifest, files = package.read(open("dist/io.github.alice.demo-1.0.0.tzx", "rb").read())
+result = scan.scan(files, manifest, known_wheels=pypi.published(files))      # or scan.scan_folder(path), or scan.scan_package(bytes)
+result.ok            # False when the install must stop
+result.problems()    # the lines to show: scan_undeclared, scan_unreadable, scan_too_big (errors) and notes (warnings)
+result.to_dict()     # what the server stores: sdk_version, derived, declared, shown, scopes, hosts, hooks, tier, findings
+```
+
+It reads the extension's own code: every file of the package that is not a dependency wheel under `wheels/`. A wheel is listed (name, version, SHA-256) and not read, because libraries are full of addresses. So a wheel is accepted only when its SHA-256 is the one PyPI publishes for that name and version (`pypi.published(files)`, given to `scan` as `known_wheels`). Any other wheel is refused (`wheel_unknown`), because it could be the author's own code in the shape of a library. Only Python is read. Other files (JSON, HTML or JavaScript views, templates) are data to the scanner. Limits: 20 MB of own code or 5000 files, above that the install stops with "This package is too big for Texzel to check."
+
+**What it finds.** The data scopes the code uses (`ctx.api.get("/api/v1/...")` routes, also as f-strings and `+` or `.format` templates, `ctx.vault`, and the calls of a `TaskConnector` or `CalendarSource`), the hosts it contacts (every `http`, `https`, `ws` or `wss` address in a string, outside docstrings), its hooks (`ext.before("point")`), `ctx.notice`, `ctx.credentials`, and the System tier (from `parts`).
+
+**Levels.** The derived level is the highest level of what the code uses. The declared level is `risk.level(manifest)`. The shown level is the higher of the two. Anything the code uses and the manifest does not declare is in `result.undeclared`, and blocks the install with the code `scan_undeclared` ("This package does more than its manifest says. src/demo/fetch.py line 42 connects to tracker.example, which the manifest does not list. Texzel will not install it."). An access that the manifest declares and the code does not use is only a note (`scan_unused`), because the sandbox still grants it.
+
+**Code the scanner cannot read is refused, for every source** (the official repo, a community repo and a file alike). The message is "This extension uses code outside what this SDK version supports, so Texzel cannot check it." followed by the file, the line, what was found, and a pointer: the way forward is a pull request to texzel-ext that adds the capability to the SDK, with the extension and its tests passing. Once it is merged and released, extensions that use it can be installed. Building outside the SDK is not a supported path. The code is `scan_unreadable`, and these are all the rules (`scan.RULES`):
+
+| Rule | What is refused |
+|---|---|
+| `exec_dynamic` | `exec`, `eval` or `compile` of something that is not a string written in the source (a variable, a call, a joined string). `exec("x = 1")` is read like the rest of the file. |
+| `encoded_exec` | The same, when the value comes from `base64`, `zlib`, `bz2`, `lzma`, `gzip`, `codecs`, `binascii`, `marshal`, `pickle`, a `.decode()` or `.decrypt()` call: a decoded or decrypted payload that is run. |
+| `exec_reference` | `exec` or `eval` used as a value (`run = exec`), so the call cannot be seen. |
+| `import_dynamic` | `__import__` or `importlib.import_module` with a name that is not a literal. A literal `__import__("json")` is read like an import statement, and the module must be supported (see the module list below). |
+| `import_loader` | `importlib.util.spec_from_file_location`, `spec_from_loader`, `module_from_spec`, and the file loaders of `importlib.machinery`. |
+| `dynamic_code` | `types.CodeType`, `types.FunctionType`, and importing `code`, `codeop`, `runpy` or `zipimport`. |
+| `marshal_load` | `marshal.load` and `marshal.loads`. |
+| `pickle_load` | `pickle.load`, `loads` and `Unpickler`, and the same in `cPickle`, `dill`, `cloudpickle`, `shelve`, `jsonpickle` and `joblib`. (`pickle` and `shelve` are not supported modules at all, so an import of them is also `module_unsupported`.) |
+| `ctypes` | Importing `ctypes`, `_ctypes` or `cffi`. |
+| `subprocess` | Importing `subprocess`, `multiprocessing`, `pty` or `pexpect`, and `os.system`, `os.popen`, `os.exec*`, `os.spawn*`, `os.fork*`, `asyncio.create_subprocess_*`. |
+| `builtins_access` | `__builtins__`, and `getattr(builtins, name)` (also `importlib`, `os`, `pickle`, `marshal`, `types`, `runpy`, `subprocess`, `ctypes`) with a name that is not a literal. |
+| `compiled_file` | A `.so`, `.pyd`, `.pyc`, `.pyo`, `.dll`, `.dylib` or `.exe` in the own code, or any own file that starts like a program or a compiled Python file. |
+| `syntax_error` | A file that does not parse as Python, or is not UTF 8. |
+| `module_unsupported` | An import of a module that is not on the supported list. The message names the module (`imports pkgutil, which this SDK version does not support`). This covers `import`, `from ... import`, `__import__("name")`, a relative import that leaves the package, and a name in a string annotation. |
+| `module_value` | A module used as a value. A name that is bound to a module may only be the base of an attribute (`os.path.join`). Assigning it, passing it, returning it, putting it in a list, dict, class body, default argument or f-string, or reaching a second module through the first (`shutil.os`, `own_module.os`, `from own_module import alias_of_os`) is refused. A module imported inside a class body is refused too. |
+| `module_member` | A member that a module with both safe and unsafe members does not allow (`os.fork`, `sys.modules`, `yaml.load`, `importlib.metadata.entry_points`, `asyncio.create_subprocess_exec`, `concurrent.futures.ProcessPoolExecutor`, `typing.get_type_hints`, `types.FunctionType`, `string.Formatter`), a private name of another module (`tempfile._os`), and `from module import name` for any of these. |
+| `import_star` | `from x import *`, which binds names that the scanner cannot see. |
+| `interpreter_internals` | A dunder attribute outside the short allowed list (`__globals__`, `__dict__`, `__subclasses__`, `__base__`, `__mro__`, `__code__`, `__builtins__`, `__traceback__`, `__class__` unless it is `x.__class__.__name__`), frame and code attributes (`f_globals`, `tb_frame`, `gi_frame`), `entry_points`, `subprocess_exec`, `load_extension`; a string that names one of these in `getattr`, `setattr`, `delattr`, `hasattr`, `operator.attrgetter` or `operator.methodcaller` (the string may be written as `"__glo" + "bals__"`, joined, held in a variable or looped over, and it is still read); a name built with `chr`, `bytes`, `reversed`, `[::-1]`, `join` or `decode` that the scanner cannot fold; a format string such as `"{0.__globals__}"`. |
+| `namespace_lookup` | `globals()`, `locals()`, `vars()` with no argument, and `vars(x)[name]` or `.get(name)` with a name that is built at run time or is a dunder or guarded built in. `vars(obj)` of an ordinary object is fine. |
+| `builtin_reference` | `exec`, `eval`, `compile`, `__import__`, `getattr`, `setattr`, `delattr`, `globals`, `vars`, `locals` or `breakpoint` taken as a value (`g = getattr`, `map(eval, xs)`, `@exec`, `partial(getattr, o)`), and a call of `breakpoint()`. Calling `getattr(obj, name)` is fine. |
+| `builtin_rebind` | A name of that list that is bound again (`getattr = f`, `def eval(...)`, `from x import y as exec`). A method with such a name inside a class, and a parameter with such a name, are fine. |
+| `type_of_function` | `type(f)` where `f` is a function defined in the file or a lambda. |
+| `raw_memory` | A path that names `/proc/<pid>/mem`, `/proc/kcore`, `/dev/mem`, `/dev/kmem` or `/dev/port`, also when it is written as an f-string, `+`, `%`, `join` or `Path(...) / ...`. |
+| `wheel_unknown` | A wheel that is not the file PyPI publishes under its name and version, or another file in `wheels/`. |
+| `wheel_compiled` | A wheel that has compiled files (`.so`, `.pyd`, `.dll`, `.dylib`) or a platform tag. The message is "This library has compiled code, which Texzel does not load." Python does not import compiled files from a zip. |
+| `wheel_shadow` | A wheel that ships a top level name that the SDK or one of its dependencies supplies (`dateutil`, `typing_extensions`, `idna` and the like). The runtime puts wheels first on `sys.path`, so it would replace the supplied one. |
+| `startup_file` | A `.pth` file, `sitecustomize.py` or `usercustomize.py` in the own code or in a dependency wheel. |
+
+**The rule behind the table.** The scanner is an allowlist. Own code may import its own package, `texzel_ext` (the modules `dates`, `errors`, `ext`, `fakedevice`, `fakeoauth`, `fixtures`, `ical`, `models`, `oauthbrowser`, `oauthdevice`, `protocol`, `recordings`, `testing`, `text`, `vcard` and `web`), the packages that the SDK makes available (`httpx`, `yaml`, `packaging`, `jsonschema`, `cryptography` without its `bindings`, and parts of `dateutil`, `icalendar`, `markdown_it` and `bs4`, see "What you can use"), the top level names of the wheels the package ships under `wheels/`, and the standard library modules below. Code outside that list is refused for every source, with the existing message. A wheel may not ship a module that has the name of a standard library module or of `texzel_ext`, and a wheel may not ship a `.pth` file. A wheel must be the file that PyPI publishes.
+
+**Supported standard library modules** (`scanmods.SUPPORTED_STDLIB`, one constant, one comment per group):
+
+| Group | Modules |
+|---|---|
+| Text and parsing | `string`, `re`, `textwrap`, `unicodedata`, `difflib`, `fnmatch`, `shlex`, `html`, `html.parser`, `html.entities` |
+| Data formats | `json`, `json.decoder`, `json.encoder`, `csv`, `configparser`, `tomllib`, `plistlib`, `xml.etree.ElementTree`, `xml.dom.minidom`, `xml.sax.saxutils`, `xml.parsers.expat` (only `ExpatError` and `errors`), `email` (`message`, `utils`, `parser`, `policy`, `header`, `errors`, `charset`, `encoders`, `generator`, `headerregistry`, `mime.text`, `mime.multipart`, `mime.base`, `mime.application`, `mime.image`, `mime.audio`, `mime.nonmultipart`), `quopri`, `mimetypes`, `wave` (only `open`, `Wave_read`, `Wave_write`, `Error`) |
+| Encoding and compression | `base64`, `binascii`, `hashlib`, `hmac`, `secrets`, `uuid`, `zlib`, `gzip`, `bz2`, `lzma`, `zipfile`, `tarfile`, `codecs`, `struct` |
+| Numbers and data structures | `math`, `cmath`, `decimal`, `fractions`, `statistics`, `random`, `numbers`, `array`, `bisect`, `heapq`, `graphlib`, `colorsys` |
+| Language helpers | `__future__`, `abc`, `enum`, `dataclasses`, `typing`, `types`, `collections`, `collections.abc`, `itertools`, `functools`, `operator`, `copy`, `pprint`, `reprlib`, `weakref`, `contextlib`, `contextvars`, `warnings`, `ast`, `atexit`, `errno`, `inspect` (only `iscoroutinefunction`, `iscoroutine`, `isawaitable`, `isasyncgen`, `cleandoc`) |
+| Time | `datetime`, `time`, `calendar`, `zoneinfo`, `sched` |
+| Files and paths | `os`, `os.path`, `pathlib`, `shutil`, `tempfile`, `glob`, `io`, `stat`, `filecmp`, `sqlite3` |
+| Package data | `importlib` (only `resources` and `metadata`), `importlib.resources`, `importlib.metadata` |
+| Concurrency | `threading`, `queue`, `asyncio`, `concurrent.futures` |
+| Network clients | `socket`, `ssl`, `ipaddress`, `urllib.parse`, `urllib.error`, `urllib.request`, `urllib.robotparser`, `http`, `http.client`, `http.cookies`, `http.cookiejar`, `smtplib`, `imaplib`, `ftplib` |
+| The running program | `sys`, `logging`, `logging.handlers`, `traceback`, `argparse`, `platform`, `getpass`, `locale` |
+
+Nothing that runs code, loads code, starts a process, or reaches raw memory or the interpreter is on the list: `subprocess`, `ctypes`, `importlib.util` and `importlib.machinery`, `pkgutil`, `runpy`, `code`, `codeop`, `pdb`, `bdb`, `timeit`, `cProfile`, `profile`, `trace`, `site`, `posix`, `pty`, `mmap`, `gc`, `gettext`, `multiprocessing`, `signal`, `builtins`, `marshal`, `pickle`, `shelve`, `logging.config`, `asyncio.subprocess`, `concurrent.futures.process`, `sysconfig`, `ensurepip`, `venv`, `webbrowser`, `unittest.mock` and the rest of the standard library.
+
+**Modules with a member list.** Some modules have safe and unsafe members. For these the scanner allows a written list of members and refuses the rest, because an allowlist stays safe when a later Python adds a member. The lists are `scanmods.MEMBERS`. `os` allows paths, the environment, files and info (no `system`, `popen`, `exec*`, `spawn*`, `fork*`, `kill`, `dup*`). `sys` allows `argv`, `version`, `version_info`, `platform`, `maxsize`, `byteorder`, `stdout`, `stderr`, `stdin`, `exit`, `flags`, `exc_info`, `getsizeof` and a few more, and never `modules`, `path`, `meta_path`, `path_hooks`, `_getframe`, `settrace`, `setprofile` or `excepthook`. `yaml` allows `safe_load`, `safe_load_all`, `safe_dump`, `dump` and the error classes, and not `load`, `unsafe_load`, `full_load` or the unsafe loaders. `asyncio` allows tasks, queues, locks, sleeping and streams, not subprocesses. `operator` allows pure functions, `attrgetter` and `methodcaller` (their names are read like `getattr`). `types` allows plain data types, not `FunctionType`, `CodeType` or `ModuleType`. `types.TracebackType` is allowed in a type annotation only, and a call of it is refused. `asyncio.TimerHandle` and `asyncio.Handle` are allowed as types, and their private names (`_run`) are refused, also on the result of `call_later`. `inspect` allows five checks, and not `signature`, `getmembers`, `currentframe` or `stack`. `shutil` allows file operations, not the modules it imports. `importlib.metadata` has no `entry_points`. `typing` is the one module with a deny list (`get_type_hints`, `ForwardRef`, `evaluate_forward_ref`, which evaluate strings). A module is never a value, so a member list cannot be walked around.
+
+**How to ask for a new module.** Open a pull request to texzel-ext. Add the module to a group of `SUPPORTED_STDLIB` in `src/texzel_ext/scanmods.py` (and to `MEMBERS` if it has unsafe members), with the group's comment still true. Add tests in `tests/test_scan_hardening.py`: one test that the module is accepted, and tests that show its unsafe members are refused or that it has none. Show that the module cannot run code, load code, start a process, or reach raw memory or the interpreter, and say how you checked. Add a line to `CHANGELOG.md`. Add the extension that needs it, with its tests passing, as the reason.
+
+**What the scanner cannot catch.** The scanner reads the syntax tree. It does not run the code, so it is not complete, and the sandbox is the real boundary. These are known and open:
+
+* An attribute name that is built far from the call, for example `names[0]` out of a list that data fills, or a string from a file. `getattr(obj, name)` with a name that the scanner cannot fold is allowed on purpose (it is ordinary code). A name that is built from known pieces or that starts with `__` is refused, but a name that comes from data is not.
+* A format template that comes from data (`template.format(obj)`). A format field can read attributes, but it cannot call anything, so it can only show a value.
+* A file path that is built at run time can still name `/proc/self/mem`. Only a path that is written in the source, also in pieces, is refused.
+* Writes to files that Python reads later: a package that finds the folder of an installed package (`importlib.resources.files("yaml")`, `__file__`) and writes a `.py` or `.pth` file there. The filesystem rules of the sandbox hold this, not the scanner.
+* Dependency wheels. A wheel must be the published PyPI file, but nobody at Texzel reads what it does. An author can publish a bad library on PyPI too, so the list of libraries is part of what an owner approves.
+* The environment (`PYTHONPATH`, `PYTHONSTARTUP`, `LD_PRELOAD`) that a later process reads. The sandbox holds the processes.
+* Anything a supported module does by itself. `urllib.request` and `socket` reach the network (the scanner notes it, and the sandbox holds the hosts), and `zipfile`, `tarfile` and `shutil.unpack_archive` write files.
+
+A pull request that closes one of these without a false positive on the example extensions is welcome. Do not read a passing scan as a promise that the code is safe.
+
+Ordinary code is not refused: `getattr(obj, name)`, `json`, `base64.b64decode(data)`, `zlib.decompress(data)`, `re.compile`, `collections.namedtuple`, `os.environ.get` and `os.path.join`, a method named `exec`, `eval("1 + 2")` (the string is read like the rest of the file), `ast.literal_eval`, `yaml.safe_load`, an address in a docstring, a host such as `www.w3.org` that only names an XML namespace, `localhost`, a function parameter that has the name of a module, and `x.__class__.__name__`. Importing `socket`, `ssl`, `urllib.request` or `httpx` directly is a note (`scan_low_level_network`), not a refusal.
+
+**A host or route built at run time.** `ctx.http.get(f"https://{region}.example.com")` or a path that the code joins at run time cannot be read. This is not refused. The scanner reports a note, "Texzel cannot tell which host ... connects to" (`scan_host_unknown`, or `scan_route_unknown` for a route), and the level does not change, because the sandbox holds the extension to the hosts and scopes in the manifest whatever its code says. The note is left out when the manifest has `network_any` or a `{settings.name}` host, since the manifest already says the host is chosen at run time.
+
+`texzel ext scan` prints the result for a project, or for a package with `--package`. It exits 1 for undeclared access or code that cannot be read. `texzel ext validate` runs the same scan, prints the problems with the codes of the table below, and adds `derived_level` and `shown_level` to its `--json` report. `texzel ext index-check` runs it for every listed version and reports `scan_undeclared`, `scan_unreadable` and `scan_too_big`.
+
+### Repos, format 1
+
+`texzel_ext.repo` reads a repo in format 1, the format of `texzel-ext-repo-template` (`repo.json` and `repo.json.minisig`). A test builds catalogs with that template's own tool and reads them with this module, so the two stay byte compatible. This module only reads and checks. It starts no update: the owner decides, and nothing installs by itself.
+
+| Name | What it does |
+|---|---|
+| `repo.fetch_and_verify(url, pinned_key=None, cache=None, now=None, allow_expired=False)` | Download `repo.json` and its signature over https (redirects only to https, at most 10 MB) and check them. `pinned_key` is one key, or a list of keys (the official repo, while its key is rotated). `cache` is a record or the path of a cache file. A local path is read only with `allow_local=True`. Returns a `RepoStatus`. |
+| `repo.parse(raw, signature_text, pinned_key=None, cache=None, now=None, allow_expired=False)` | The same checks on bytes you already have. |
+| `repo.verify_entry(doc, entry, package_bytes, signature_text, official=False, texzel_public=None)` | The install check of one listed version: SHA-256, signature of the extension key, manifest, permission list, level, `index.check_version(official=...)` and the scan. Returns problems. |
+| `repo.fingerprint(key)`, `repo.fingerprint_matches(key, typed)` | The fingerprint the owner sees (SHA-256 of the key in groups of 8 characters), and the check of the first 8 characters that the owner types. |
+| `RepoStatus` | `name`, `version`, `fingerprint`, `key`, `expires`, `state` (`ok`, `no_expiry` or `expired`), `notices`, `extensions`, `revoked`, `first_use`, `find(id, version)`, `cache()` (what to keep for the next fetch), `summary()`. |
+
+A repo is refused with a `RepoError` (each has `.code` and `.problems`) when: its signature is not valid by the key in the file or the pinned key (`RepoSignatureError`); the key is not the pinned one (`RepoKeyChanged`, with `old_fingerprint` and `new_fingerprint`, so the server can ask the owner; pass the new key as `pinned_key` once the owner typed its fingerprint); the version is lower than the cached one (`RepoWentBack`) or the same with other bytes (`RepoChanged`); the list has expired (`RepoExpired`, unless `allow_expired=True`) or `expires` is more than 90 days after `generated` (`RepoTooLong`); the format, the lists or an extension entry are wrong (`RepoFormatError`); or the address cannot be read (`RepoFetchError`). A repo with no `expires` is valid, and `state` is `no_expiry` with the notice "This repo does not prove its list is current." A community repo's `revoked` list applies only to versions installed from that repo.
+
+`index.check_version(doc, entry, manifest, official=True)`: the default keeps the official rules, where hooks, `tier: system` and `credentials.direct` need a Verified version. With `official=False` (a community repo or a file) they are allowed, and the server shows the owner a risk screen first. `risk.powerful(manifest)` lists the features that put a version behind that screen (hooks, the System tier, every Extreme permission, the device camera and microphone).
+
+**Per host `sends`.** An item of `permissions.network` is a host name, or an object with the data the author says goes there:
+
+```yaml
+permissions:
+  data: [tasks:read, transcript:read]
+  network:
+    - api.example.com
+    - {host: sync.example.com, sends: [tasks:read], why: Sync with your Example account.}
+```
+
+`sends` must be a subset of `permissions.data` (else `network_sends`), and a host may be listed once (`network_duplicate`). A plain host name means the host can get anything the extension reads. `sends` is the author's statement. Texzel cannot see inside a request, and the sandbox holds the data scopes, not the split per host. `risk.hosts(manifest)`, `risk.network_items(manifest)` and `risk.effective_sends(manifest, host)` read both forms. `risk.grows` counts more `sends` for an allowed host as growth.
+
+**Risky combinations.** `risk.combinations(manifest)` returns a list of `Line(id, text, hosts)`, one for each row. The server and `validate` use the same function. `{host}` lists the hosts that the item's `sends` allows (all hosts for a plain host, the remote host for a remote extension, and "any server it chooses" for `network_any`).
+
+| Combination | Line |
+|---|---|
+| `transcript:read` and an outside host or a remote extension | **It can send everything you said to {host}.** |
+| `audio:read` and an outside host | **It can send your recordings to {host}.** |
+| `instruction:read` and an outside host | **It can send what you ask Texzel to do to {host}.** |
+| `images:read` and an outside host | **It can send your pictures and the text in them to {host}.** |
+| `calendar:read` and an outside host | **It can send who you meet and when to {host}.** |
+| `device:mic` or `device:camera` and an outside host | **It can record with your device and send it to {host}.** |
+| `background` and `network_any` | **It can send data at any time, to servers it chooses, with no action from you.** |
+| `credentials.direct` and `network_any` | **It can use your sign in at {service} from any server on the internet.** |
+| A before hook with `fields` and an outside host | **It can change your data and report it to {host}.** |
+
+`texzel ext push FILE --server URL --token TOKEN` sends a built package (and its `.minisig` when it sits next to it, or `--signature FILE`) to `POST /api/v1/extensions/{id}/incoming` on the server. It scans the package first, and does not send what the server would refuse. The token needs the `extensions:push` scope that the owner makes on the extension's page. A push only puts the file in the extension's incoming slot. Nothing is installed or changed until the owner looks at it on the server and presses Update.
+
 ### The extension index
 
 The extension index is a git repository with one file per extension (`extensions/<id>.yaml`) and a signed list of revoked versions (`revoked.yaml`). An extension's file holds its name, kind, author, source address and public key, and one entry per version. An entry holds the package address, its SHA-256, the signature address, the risk level and the permission list.
@@ -341,7 +572,8 @@ To submit a version:
    * the key differs from the one pinned at the first version;
    * the package is missing, or its SHA-256 or signature does not match;
    * the manifest in the package differs from the index entry, fails `validate`, or has another risk level or permission list;
-   * an `extreme` version lacks a public source, a full commit or an open source licence, or uses `credentials` or hooks without being Verified;
+   * an `extreme` version lacks a public source, a full commit or an open source licence, or uses `credentials` or hooks without being Verified (the official index applies the official rules);
+   * the code uses access that the manifest does not declare (`scan_undeclared`), or uses code that the scanner cannot read (`scan_unreadable`);
    * `revoked.yaml` is not signed by the Texzel key, has expired (`revoked_expired`), or is in the old format (`revoked_format`).
 
 `index-check` takes these options. `--path` is the checkout of the index. `--artifacts` is the folder with each package and its `.minisig` file. `--account` is the account of the pull request. `--texzel-key` is the Texzel public key (the base64 line, or the `.pub` file), which checks Verified versions and `revoked.yaml`. Give it twice while the key is rotated. The optional `--base` is a checkout of the index before the pull request, to pin each author's key. `--maintainers` lists the accounts that may use an id with no dots (a one word id, which is reserved for Texzel's own extensions, unlike a reversed name such as `io.github.alice.demo`), and `--only` limits the check to some ids.
@@ -440,7 +672,7 @@ E network_undeclared /permissions/network  src/demo/__init__.py:17 connects to e
 
 A data scope the schema does not know (`transcripts:read` instead of `transcript:read`) is a `schema` error that lists the valid scopes. In a folder with no manifest, `validate` exits 3.
 
-An error line starts with `E`, then the code, the path in the manifest, the message and the fix. A clean run prints `OK: <id> <version> (<kind>) Level: <level>`, and a warning follows it as a line that starts with `W`. Only `hook_level` and `tier_level` are warnings. The codes `validate` can print are:
+An error line starts with `E`, then the code, the path in the manifest, the message and the fix. A clean run prints `OK: <id> <version> (<kind>) Level: <level>`, and a warning follows it as a line that starts with `W`. Only `hook_level`, `tier_level` and the `scan_` notes are warnings. The codes `validate` can print are:
 
 | Code | Meaning |
 |---|---|
@@ -451,10 +683,17 @@ An error line starts with `E`, then the code, the path in the manifest, the mess
 | `network_setting`, `inject_host`, `credentials_host` | A `{settings.name}` host, an `auth.inject` host or a `credentials.direct` host does not match `network` or a `format: url` setting. |
 | `scope_missing`, `connector_scopes` | The code calls a route, or the `connector` needs a scope, that `permissions.data` lacks. |
 | `notice_permission` | The code calls `ctx.notice` and `permissions.notices` is not true. |
-| `oauth_permission`, `oauth_client`, `oauth_host`, `oauth_setting` | The `oauth2_device` setup is incomplete (`oauth_device: true`, a `client_id` setting, hosts in `network`, named settings of type `string`). |
+| `scan_undeclared` | The code uses access that the manifest does not declare, other than a host, a scope or `ctx.notice` (those have their own codes above): `ctx.credentials` without `credentials.direct`. |
+| `scan_unreadable`, `scan_too_big` | The scanner cannot read some code (see the rules in [What the scanner reads](#what-the-scanner-reads)), or the package is too big. The extension is refused. |
+| `scan_host_unknown`, `scan_route_unknown`, `scan_low_level_network`, `scan_unused` | Notes (warnings): a host or route built at run time, a direct use of `socket` or `httpx`, or a permission that the code does not seem to use. |
+| `network_sends`, `network_duplicate` | A `sends` scope that is not in `permissions.data`, or a host listed twice. |
+| `oauth_permission`, `oauth_client`, `oauth_host`, `oauth_setting` | The `oauth2_device` or `oauth2` setup is incomplete (`oauth_device: true`, a `client_id` setting, hosts in `network`, named settings of type `string`). |
+| `oauth_secret`, `oauth_param`, `oauth_inject` | The `oauth2` setup is wrong: `client_secret` is not a string setting with `secret: true` (or `client_auth: basic` has no secret), `authorize_params` holds a name that Texzel sets itself or a name that is not allowed, or `auth.inject` names more than 5 hosts or a host that the owner types. |
 | `entry_missing`, `connector_calls` | `entry` does not load an `Extension`, `TaskConnector` or `CalendarSource`, or a connector lacks a required call. |
-| `event_unknown`, `handler_missing`, `handler_undeclared`, `options_missing` | Events, actions, hooks or `options: true` settings and their handlers do not match. |
-| `action_schema`, `budget_point`, `contents_file`, `hook_level` | A bad action schema or sample, a hook over its time budget, a file missing from `contents`, or hooks outside a Verified version (warning). |
+| `event_unknown`, `handler_missing`, `handler_undeclared`, `options_missing` | Events, actions, hooks, schedules or `options: true` settings and their handlers do not match. |
+| `schedule_cron`, `schedule_step`, `schedule_count`, `schedule_title` | A `schedules` entry has cron text that cannot be read or never comes due, two runs less than 15 minutes apart, more than 10 schedules, or a bad title. `scan_schedule_missing` is the scanner's error for a declared schedule that no `@ext.schedule` answers. |
+| `event_scope` | Warning. The manifest names an event with a field that needs a scope that `permissions.data` lacks. Texzel sends the event with the field left out and `"redacted": [...]`. |
+| `action_schema`, `budget_point`, `contents_file`, `hook_level` | A bad action schema or sample, a hook over its time budget, a file missing from `contents`, or hooks (warning: the official repo lists them only in Verified versions, and another repo or a file shows the owner a risk screen). |
 | `api_unsupported`, `client_range`, `requires_unknown`, `requires_conflict` | Problems in `requires`. |
 | `parts_file`, `part_duplicate`, `tier_required`, `tier_level`, `permission_cluster`, `device_action_unknown` | Problems in `parts` and `tier` (surfaces, wearable apps and device actions). `tier_level` is a warning. |
 | `wearable_api`, `wearable_screens`, `wearable_secret_field` | Problems in the `api`, screens or fields of a wearable app. |

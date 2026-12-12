@@ -1,0 +1,1028 @@
+{
+  "global_open": [
+    "accepted",
+    "access",
+    "action",
+    "actor",
+    "added",
+    "after",
+    "ai_generated",
+    "alert_id",
+    "app",
+    "approved",
+    "area",
+    "attachment_id",
+    "attempt",
+    "attempts",
+    "audio",
+    "audio_parts",
+    "batch_id",
+    "before",
+    "bleed",
+    "board",
+    "breaths",
+    "bytes",
+    "ca_fingerprint",
+    "canceled",
+    "carried",
+    "changed",
+    "chars",
+    "check_edits",
+    "chunk_id",
+    "class",
+    "classes",
+    "closed_by",
+    "code",
+    "colour",
+    "command",
+    "command_id",
+    "confidence",
+    "connection",
+    "content_type",
+    "count",
+    "counter",
+    "current",
+    "decided_by",
+    "decision",
+    "delivery_id",
+    "depth",
+    "device",
+    "device_id",
+    "devices",
+    "done",
+    "due",
+    "due_time",
+    "duration_ms",
+    "effect",
+    "enabled",
+    "end_ms",
+    "error",
+    "error_kind",
+    "eta_s",
+    "event",
+    "event_seq",
+    "exemplars",
+    "expires_at",
+    "extension",
+    "failed",
+    "failed_count",
+    "fallback",
+    "fields",
+    "folder_id",
+    "formats",
+    "from",
+    "from_relay",
+    "gain_db",
+    "generation",
+    "group_id",
+    "held",
+    "hold_blocked",
+    "hook",
+    "how",
+    "idle",
+    "image_id",
+    "include_all",
+    "index",
+    "input_revision",
+    "into",
+    "item_index",
+    "jobs",
+    "key",
+    "key_hash",
+    "key_id",
+    "keys",
+    "kid",
+    "kid_d",
+    "kid_s",
+    "kind",
+    "kinds",
+    "lang",
+    "language",
+    "lease_id",
+    "level",
+    "level_from",
+    "level_to",
+    "limit",
+    "link_id",
+    "listen_ms",
+    "manifest_id",
+    "max",
+    "meeting_id",
+    "mention_id",
+    "message_id",
+    "mode",
+    "move_after",
+    "n",
+    "names",
+    "new",
+    "next_pin",
+    "next_try_at",
+    "no_room",
+    "not_running",
+    "note",
+    "offer",
+    "op_id",
+    "ops",
+    "other",
+    "output",
+    "outward",
+    "paused",
+    "payload_hash",
+    "person_id",
+    "piece",
+    "pin",
+    "point",
+    "policy",
+    "previous",
+    "prints",
+    "profile",
+    "proposal_id",
+    "provider",
+    "ptt_pressed_at",
+    "ptt_released_at",
+    "purged",
+    "purpose",
+    "rank",
+    "reason",
+    "recorded_at",
+    "recording_id",
+    "recordings",
+    "refers_span_id",
+    "rel",
+    "relay",
+    "relay_id",
+    "relays",
+    "remote_id",
+    "removed",
+    "removed_ms",
+    "replaced",
+    "rerun_of",
+    "resumed",
+    "retired_key_hash",
+    "reused",
+    "revision",
+    "role",
+    "route",
+    "rssi",
+    "rule",
+    "rule_version",
+    "rules_version",
+    "run_id",
+    "sample",
+    "scopes",
+    "score",
+    "seconds",
+    "seq",
+    "severity",
+    "sha256",
+    "side",
+    "since_ms",
+    "size",
+    "source",
+    "source_id",
+    "sources",
+    "span_id",
+    "spans",
+    "stage",
+    "stages",
+    "start_ms",
+    "started_by",
+    "state",
+    "status",
+    "step",
+    "step_count",
+    "steps",
+    "subject",
+    "subscriber",
+    "target_op",
+    "task_id",
+    "text_version",
+    "thread_id",
+    "time_from",
+    "to_relay",
+    "tool",
+    "total",
+    "track_id",
+    "tracks",
+    "translated",
+    "trigger",
+    "trigger_kind",
+    "truncated",
+    "turn",
+    "turns",
+    "type",
+    "undo",
+    "untrusted",
+    "update_check",
+    "used",
+    "used_for",
+    "variant",
+    "verb",
+    "version",
+    "version_id",
+    "via",
+    "viewer_kid",
+    "voice",
+    "voice_id",
+    "voice_model",
+    "voice_prints",
+    "wait_code",
+    "wait_reason",
+    "wait_s",
+    "wanted",
+    "was",
+    "webhook_id",
+    "window_min",
+    "workflow_id",
+    "writer"
+  ],
+  "owner": "owner",
+  "rows": [
+    {
+      "gate": "instruction:read",
+      "guard": {},
+      "open": [],
+      "own": false,
+      "types": [
+        "instruction.*",
+        "voice.turn_received",
+        "voice.answered",
+        "voice.acted",
+        "voice.confirmation_requested",
+        "voice.confirmed",
+        "voice.reply_ready",
+        "voice.sentence"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "message": "instruction:read",
+        "say": "instruction:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "voice.failed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "label"
+      ],
+      "own": false,
+      "types": [
+        "voice.cleared",
+        "voice.created",
+        "voice.named",
+        "voice.removed",
+        "voice.skipped",
+        "voice.unskipped"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "access",
+        "action",
+        "approved",
+        "classes",
+        "closed_by",
+        "device",
+        "exemplars",
+        "kinds",
+        "mode",
+        "no_room",
+        "relay",
+        "turns",
+        "usable"
+      ],
+      "own": false,
+      "types": [
+        "voice.*",
+        "voices.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "text": "tasks:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "task.suggested",
+        "task.updated",
+        "task.confirmed",
+        "task.completed",
+        "task.dismissed",
+        "task.merged",
+        "task.reopened",
+        "task.deleted"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "change": "tasks:read",
+        "reason": "tasks:read"
+      },
+      "open": [
+        "by"
+      ],
+      "own": false,
+      "types": [
+        "task.change_proposed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "decided_by"
+      ],
+      "own": false,
+      "types": [
+        "task.link_decided",
+        "task.link_proposed",
+        "task.linked"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "text": "tasks:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "connector.unlinked"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "kept": "tasks:read",
+        "other": "tasks:read"
+      },
+      "open": [
+        "field",
+        "side"
+      ],
+      "own": false,
+      "types": [
+        "connector.conflict"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [],
+      "own": false,
+      "types": [
+        "connector.action"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "detail": "owner",
+        "name": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "connector.connected",
+        "connector.failed",
+        "connector.auth_expired",
+        "connector.auth_started",
+        "connector.removed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "events",
+        "kept"
+      ],
+      "own": false,
+      "types": [
+        "calendar.synced"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "events": "calendar:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "context.cited"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [],
+      "own": false,
+      "types": [
+        "obsidian.write_pending"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "keyword": "transcript:read",
+        "phrase": "transcript:read",
+        "to": "transcript:read",
+        "who": "transcript:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "commitment.detected"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "text": "transcript:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "mention.created",
+        "mention.source_resolved"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "name": "transcript:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "person.created",
+        "person.removed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "alias": "transcript:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "person.alias_added",
+        "person.alias_removed",
+        "person.alias_proposed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "into"
+      ],
+      "own": false,
+      "types": [
+        "person.merged"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "title": "recordings:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "recording.created",
+        "recording.opened",
+        "recording.closed",
+        "recording.failed",
+        "recording.processed",
+        "recording.progress",
+        "recording.updated",
+        "recording.deleted",
+        "recording.trashed",
+        "recording.restored",
+        "recording.purged"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "attempts",
+        "audio",
+        "gain_db",
+        "held",
+        "listen_ms",
+        "policy",
+        "variant"
+      ],
+      "own": false,
+      "types": [
+        "recording.blocked",
+        "recording.compacted",
+        "recording.listen_ready",
+        "recording.released"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "title": "recordings:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "meeting.started"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "area",
+        "by",
+        "ca_fingerprint",
+        "canceled",
+        "change",
+        "from",
+        "host",
+        "hosts",
+        "idle",
+        "labels",
+        "latest",
+        "level_from",
+        "level_to",
+        "paused",
+        "rule",
+        "to",
+        "update_check",
+        "url"
+      ],
+      "own": false,
+      "types": [
+        "meeting.*",
+        "capture.*",
+        "chunk.*",
+        "job.*",
+        "span.*",
+        "output.*",
+        "clean.*",
+        "enhancement.*",
+        "recap.*",
+        "rewrite.*",
+        "translation.*",
+        "fillers.*",
+        "guardrail.*",
+        "matching.*",
+        "backup.*",
+        "update.*",
+        "tls.*",
+        "import.failed",
+        "chat.dictated",
+        "device.capabilities_changed",
+        "egress.refused",
+        "data_boundary.changed",
+        "webhook.test",
+        "settings.changed",
+        "security.server_key_*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "by",
+        "carried",
+        "hosts",
+        "label",
+        "resumed",
+        "stages",
+        "text_version"
+      ],
+      "own": false,
+      "types": [
+        "consent.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "devices:read"
+      },
+      "open": [
+        "message"
+      ],
+      "own": false,
+      "types": [
+        "audio.sealed_refused"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "source": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "import.done"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "entity": "recordings:read",
+        "name": "recordings:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "tag.created",
+        "tag.updated",
+        "tag.deleted"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "name": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "chat.attachment.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "owner",
+        "name": "owner",
+        "path": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "importfolder.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "detail": "owner",
+        "file": "owner",
+        "folder": "owner",
+        "url": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "import.found",
+        "import.skipped"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "message": "workflows:read",
+        "title": "workflows:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "workflow.notified"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "title": "workflows:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "workflow.approval_needed",
+        "workflow.approval_decided"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "error": "workflows:read",
+        "steps": "workflows:read",
+        "summary": "workflows:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "workflow.run_finished"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "message": "workflows:read"
+      },
+      "open": [
+        "path"
+      ],
+      "own": false,
+      "types": [
+        "workflow.step_failed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "message": "workflows:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "workflow.limit_reached"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "workflows:read",
+        "name": "workflows:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "workflow.saved",
+        "workflow.enabled",
+        "workflow.restored",
+        "workflow.undone",
+        "workflow.deleted"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "limit",
+        "path",
+        "permissions"
+      ],
+      "own": false,
+      "types": [
+        "workflow.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "devices:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "device.renamed",
+        "device.burst_changed",
+        "device.burst_minutes_changed",
+        "device.ordered",
+        "device.unpaired",
+        "device.undone",
+        "relay.renamed",
+        "relay.revoked",
+        "firmware.uploaded"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "name": "devices:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "relay.added"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "devices:read"
+      },
+      "open": [
+        "detail"
+      ],
+      "own": false,
+      "types": [
+        "device.alert_raised"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "devices:read"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "device.alert_read",
+        "device.command_queued",
+        "device.command_refused",
+        "device.power_off_requested",
+        "device.security_enrolled",
+        "device.viewer_changed",
+        "firmware.release_signed",
+        "firmware.release_withdrawn"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "devices:read",
+        "reason": "owner"
+      },
+      "open": [
+        "why"
+      ],
+      "own": false,
+      "types": [
+        "device.revoked"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "detail",
+        "from_relay",
+        "relays",
+        "source",
+        "to_relay"
+      ],
+      "own": false,
+      "types": [
+        "device.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "label": "security:read",
+        "name": "security:read",
+        "retired_name": "security:read"
+      },
+      "open": [
+        "how"
+      ],
+      "own": false,
+      "types": [
+        "security.signing_key_made",
+        "security.signing_key_rotated",
+        "security.signing_key_exported"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "name": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "token.created",
+        "token.revoked"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "address": "owner",
+        "user_agent": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "session.revoked",
+        "login.blocked"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "host": "owner",
+        "name": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "subscription.awaiting"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "buttons": "owner",
+        "values": "owner",
+        "what": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "buttons.saved",
+        "rules.saved"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "error": "owner",
+        "label": "owner"
+      },
+      "open": [
+        "source"
+      ],
+      "own": false,
+      "types": [
+        "op.applied",
+        "op.undone",
+        "op.redone",
+        "op.checkpoint",
+        "op.restored",
+        "op.failed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "error": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "delivery.dead"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "reason": "owner"
+      },
+      "open": [],
+      "own": false,
+      "types": [
+        "hook.failed",
+        "hook.modified",
+        "hook.vetoed"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {},
+      "open": [
+        "body",
+        "bytes",
+        "content_type",
+        "name",
+        "truncated",
+        "untrusted",
+        "webhook_id"
+      ],
+      "own": false,
+      "types": [
+        "hook.received"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "message": "owner",
+        "text": "owner",
+        "title": "owner"
+      },
+      "open": [
+        "calls",
+        "catch_up",
+        "cron",
+        "host",
+        "manual",
+        "previous",
+        "schedule",
+        "scheduled_for"
+      ],
+      "own": true,
+      "types": [
+        "extension.*"
+      ]
+    }
+  ]
+}

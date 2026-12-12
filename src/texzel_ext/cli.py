@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, codecheck, fixtures, index as indexlib, manifest as mf, package, risk, signing, template
+from . import __version__, codecheck, eventscope, fixtures, index as indexlib, manifest as mf, package, pypi, risk, scan as scanlib, signing, template
 
 KEY_DIR = Path(os.environ.get("TEXZEL_EXT_KEYS", Path.home() / ".config" / "texzel-ext"))
 
@@ -46,6 +46,9 @@ def run_validate(root: Path) -> tuple[dict, int]:
             problems.append(vo)
     rep = mf.report(problems)
     rep["level"] = risk.level(man)
+    if man.get("kind") == "code":
+        res = scanlib.scan_folder(root, man)
+        rep["derived_level"], rep["shown_level"] = res.derived, res.shown
     rep["id"], rep["version"], rep["kind"] = man.get("id"), man.get("version"), man.get("kind")
     return rep, 0 if rep["ok"] else 1
 
@@ -62,6 +65,24 @@ def cmd_validate(args) -> int:
         for e in rep["errors"]:
             print(f"E {e['code']} {e['path']}  {e['message']} {e['fix']}")
     return code
+
+
+def cmd_scan(args) -> int:
+    """What the code of a project (or of a `.tzx` with --package) uses, read with ast and never run. Exit 1 for undeclared access or code that cannot be read."""
+    try:
+        res = scanlib.scan_package(Path(args.package).read_bytes()) if args.package else scanlib.scan_folder(_root(args))
+    except package.PackageError as e:
+        out(args, {"ok": False, "errors": [{"code": "package_invalid", "message": str(e)}]}, f"E {e}")
+        return 1
+    except pypi.PyPIUnavailable as e:
+        out(args, {"ok": False, "errors": [{"code": "pypi_unavailable", "message": str(e)}]}, f"E {e}")
+        return 1
+    problems = res.problems()
+    errors, warnings = [p.to_dict() for p in problems if p.level == "error"], [p.to_dict() for p in problems if p.level != "error"]
+    lines = [f"{'OK' if res.ok else 'Stopped'}: derived {res.derived}, declared {res.declared}, shown {res.shown}. Hosts: {', '.join(res.hosts) or 'none'}. Scopes: {', '.join(res.scopes) or 'none'}."]
+    lines += [f"E {p.code} {p.path}  {p.message} {p.fix}" for p in problems if p.level == "error"] + [f"W {p.code}  {p.message}" for p in problems if p.level != "error"]
+    out(args, {**res.to_dict(), "errors": errors, "warnings": warnings}, "\n".join(lines))
+    return 0 if res.ok else 1
 
 
 # ---------------------------------------------------------------- new
@@ -99,7 +120,8 @@ def cmd_test(args) -> int:
         out(args, {"ok": False, **results}, "validate failed:\n" + "\n".join(f"E {e['code']} {e['path']}  {e['message']}" for e in rep["errors"]))
         return 1
     cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"] + (["-k", args.k] if args.k else [])
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(root / "src"), str(root), os.environ.get("PYTHONPATH", "")])}
+    wheel_zips = [str(w) for w in codecheck.wheel_paths(root)]  # as the runtime does: zip files on the path, ahead of the code, nothing unpacked
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([*wheel_zips, str(root / "src"), str(root), os.environ.get("PYTHONPATH", "")])}
     r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, env=env)
     results["pytest"] = {"ok": r.returncode == 0, "output": (r.stdout + r.stderr)[-4000:]}
     if not args.json:
@@ -170,6 +192,11 @@ def cmd_dev(args) -> int:
 def cmd_fire(args) -> int:
     from .devserver import send
     ev = fixtures.load(args.type, args.fixture or "default") if not args.payload else {**fixtures.load(args.type), "payload": json.loads(Path(args.payload).read_text())}
+    scopes = set(((mf.load(_root(args)).get("permissions") or {}).get("data")) or [])
+    ev = eventscope.cut_event(ev, scopes, ev.get("payload", {}).get("extension"))  # the dev server stands in for Texzel: it sends what Texzel would send
+    if ev is None:
+        out(args, {"ok": False, "errors": [{"code": "not_sent", "message": "Texzel would not send this event: the extension has no scope for it."}]}, "Texzel would not send this event: the extension has no scope for it.")
+        return 1
     try:
         results = [send(_root(args), "/events", ev) for _ in range(2 if args.twice else 1)]
     except ConnectionError as e:
@@ -253,12 +280,23 @@ def cmd_package(args) -> int:
         if code:
             out(args, rep, "validate failed")
             return 1
-    wheels = []
+    wheels: list[Path] = []
+    plan = None
     man = mf.load(root)
     if man.get("kind") == "code" and args.wheels:
-        wheels = package.fetch_wheels(args.wheels, root / "dist" / "wheels")
+        try:
+            plan = package.fetch_wheels(args.wheels, root / "dist" / "wheels")
+        except package.PackageError as e:
+            out(args, {"ok": False, "errors": [{"code": "wheels_invalid", "message": str(e)}]}, f"E {e}")
+            return 1
+        wheels = plan.keep
+        if not args.json:
+            print("\n".join(plan.lines()))
     path, digest = package.build(root, Path(args.out) if args.out else None, wheels)
-    out(args, {"ok": True, "path": str(path), "sha256": digest}, f"{path}\nsha256 {digest}")
+    result = {"ok": True, "path": str(path), "sha256": digest}
+    if plan:
+        result |= {"wheels": [p.name for p in plan.keep], "skipped": [{"file": n, "why": why} for n, why in plan.skipped]}
+    out(args, result, f"{path}\nsha256 {digest}")
     return 0
 
 
@@ -342,6 +380,42 @@ def cmd_install(args) -> int:
         return 1
     body = r.json()
     out(args, {"ok": True, **body}, f"Waiting for you: open Settings > Extensions on {args.server} to confirm.")
+    return 0
+
+
+def cmd_push(args) -> int:
+    """Send a built package to a server's incoming slot for its extension. It only stages the file: the owner looks at it and presses Update on the server."""
+    import httpx
+    token = args.token or os.environ.get("TEXZEL_TOKEN", "")
+    f = Path(args.file)
+    try:
+        data = f.read_bytes()
+        man, files = package.read(data)
+    except (OSError, package.PackageError) as e:
+        out(args, {"ok": False, "errors": [{"code": "package_invalid", "message": str(e)}]}, f"E {e}")
+        return 1
+    res = scanlib.scan(files, man)  # the server refuses what the scanner refuses, so say it here first
+    if not res.ok:
+        errors = [p for p in res.problems(notes=False)]
+        out(args, {"ok": False, "errors": [p.to_dict() for p in errors]}, "\n".join(f"E {p.code} {p.path}  {p.message} {p.fix}" for p in errors))
+        return 1
+    sig = Path(args.signature) if args.signature else Path(str(f) + ".minisig")
+    upload = {"package": (f.name, data)}
+    if sig.is_file():
+        upload["signature"] = (sig.name, sig.read_bytes())
+    try:
+        r = httpx.post(args.server.rstrip("/") + f"/api/v1/extensions/{man['id']}/incoming", headers={"authorization": f"Bearer {token}"}, files=upload, timeout=60)
+    except (OSError, httpx.HTTPError) as e:
+        out(args, {"ok": False, "errors": [{"code": "unreachable", "message": str(e)}]}, f"Could not reach the server: {e}")
+        return 3
+    if r.status_code in (401, 403):
+        out(args, {"ok": False, "errors": [{"code": "refused", "message": r.text[:300]}]}, "The server refused the token. It needs the extensions:push scope, which the owner makes on the extension's page.")
+        return 4
+    if r.status_code >= 400:
+        out(args, {"ok": False, "errors": [{"code": "push_failed", "message": r.text[:300]}]}, f"E {r.text[:300]}")
+        return 1
+    out(args, {"ok": True, "id": man["id"], "version": man["version"], "signed": "signature" in upload}, f"Sent {man['id']} {man['version']}{'' if 'signature' in upload else ' (no signature file)'}. "
+        f"Nothing is installed yet: the owner opens the extension on {args.server} and presses Update.")
     return 0
 
 
@@ -454,6 +528,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--events")
     p.add_argument("--dir")
     add("validate", cmd_validate, "check the manifest and the code")
+    p = add("scan", cmd_scan, "read the code and say what it uses, without running it (a project, or a .tzx with --package)")
+    p.add_argument("--package", help="scan this .tzx instead of the project folder")
     p = add("test", cmd_test, "validate, run the tests, check the contract and run with the network closed")
     p.add_argument("-k")
     p = add("dev", cmd_dev, "run your extension on your computer")
@@ -484,7 +560,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("package", cmd_package, "build dist/<id>-<version>.tzx")
     p.add_argument("--out")
     p.add_argument("--skip-tests", action="store_true")
-    p.add_argument("--wheels", nargs="*", help="dependencies to download as wheels for Python 3.12 (needs the network)")
+    p.add_argument("--wheels", nargs="*", help="libraries to put in the package as wheels. Their dependencies come too, for Python 3.12 and 3.13, except what the SDK supplies. Prints the list (needs the network)")
     p = add("keygen", cmd_keygen, "make your minisign key pair")
     p.add_argument("--force", action="store_true")
     p = add("sign", cmd_sign, "sign a package")
@@ -505,6 +581,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("source")
     p.add_argument("--server", required=True)
     p.add_argument("--token")
+    p = add("push", cmd_push, "send a built package to the incoming slot of its extension on a server (the owner presses Update)")
+    p.add_argument("file")
+    p.add_argument("--server", required=True)
+    p.add_argument("--token", help="a token with the extensions:push scope (or set TEXZEL_TOKEN)")
+    p.add_argument("--signature", help="the .minisig file (default: the file next to the package, when there is one)")
     p = add("egress", cmd_egress, "show what each extension on a server may reach now (its manifest and your data level)")
     p.add_argument("--server", required=True)
     p.add_argument("--token")

@@ -100,9 +100,17 @@ class Tokens:
     expires_at: float
     client_id: str = ""
     scope: str = field(default="")
+    token_url: str = ""  # browser sign in: the address that gave these tokens. The refresh token is sent nowhere else
+    since: float = 0.0  # browser sign in: the time stamp of the sign in
+    account: str = ""  # browser sign in: a short name of what was connected, when the service says it
 
     def due(self, at: float | None = None) -> bool:
-        """Is the access token over, or about to be (60 seconds early)?"""
+        """Is the access token over, or about to be (60 seconds early)? `expires_at` 0 means the service sends no expiry (Notion): never.
+        With no access token yet (only a refresh token that was moved here from an older version) it is always due."""
+        if not self.access_token:
+            return True
+        if self.expires_at <= 0:
+            return False
         return (at if at is not None else time.time()) >= self.expires_at - EARLY_S
 
     def to_dict(self) -> dict:

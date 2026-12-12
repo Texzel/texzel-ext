@@ -65,3 +65,26 @@ def test_workflow_validate_says_what_is_missing(clean):
     out = run(py, "workflow", "validate", str(base / "wf.yaml"), cwd=base)
     assert out.returncode == 3
     assert "needs the Texzel server package" in out.stderr and "Traceback" not in out.stderr
+
+
+SUPPLIED = (
+    "from dateutil import parser, rrule, tz\n"
+    "from icalendar import Calendar\n"
+    "from markdown_it import MarkdownIt\n"
+    "from bs4 import BeautifulSoup\n"
+    "import zoneinfo\n"
+    "assert parser.parse('2026-01-02').year == 2026\n"
+    "assert len(list(rrule.rrulestr('FREQ=DAILY;COUNT=3', dtstart=parser.parse('2026-01-01')))) == 3\n"
+    "assert Calendar.from_ical('BEGIN:VCALENDAR\\r\\nEND:VCALENDAR\\r\\n') is not None\n"
+    "assert '&lt;b&gt;' in MarkdownIt('js-default').render('<b>x')\n"
+    "assert BeautifulSoup('<p>a</p>', 'html.parser').get_text() == 'a'\n"
+    "assert zoneinfo.ZoneInfo('Europe/Paris').key == 'Europe/Paris'\n"
+    "print('supplied ok')\n"
+)
+
+
+def test_the_supplied_packages_import_in_the_clean_venv(clean):
+    """texzel-ext pulls in dateutil, icalendar, markdown-it-py, beautifulsoup4 and tzdata, so an extension can use them on this Python (3.12 or 3.13)."""
+    base, py = clean
+    got = subprocess.run([str(py), "-I", "-c", SUPPLIED], cwd=base, capture_output=True, text=True)
+    assert got.returncode == 0 and "supplied ok" in got.stdout, got.stdout + got.stderr

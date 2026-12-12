@@ -10,3 +10,7 @@ regexes = [
   '''(0123456789abcdef){4}''',
   '''RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3''',
 ]
+# tests/fixtures/template_repo is a catalog that the repo template's tool made with keys that were generated for it and thrown away. It holds public keys only.
+paths = [
+  '''tests/fixtures/template_repo/''',
+]

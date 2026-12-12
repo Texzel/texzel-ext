@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "name": "Test repo",
+  "description": "A repo for tests.",
+  "maintainer": {
+    "name": "Test",
+    "url": "https://github.com/test"
+  },
+  "homepage": "https://example.invalid/",
+  "key": "RWQWND+l0jsNFOlUICU/s7JJ8utn5aYggSbLHwr4W5OOwPOBn6zLu0yI",
+  "version": 1,
+  "generated": "2026-12-11T08:00:00Z",
+  "expires": "2027-01-10T08:00:00Z",
+  "extensions": [
+    {
+      "id": "io.github.test.demo",
+      "name": "Demo",
+      "kind": "code",
+      "author": {
+        "name": "Test",
+        "url": "https://github.com/test"
+      },
+      "source": "https://github.com/test/demo",
+      "licence": "Apache-2.0",
+      "summary": "A test extension.",
+      "key": "RWRx0j/vbX4qf8B63h3JMih4xiZhsblQ1bj1q1J/dySYvmUblicCmyU7",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "released": "2026-12-01",
+          "texzel": ">=0.2",
+          "level": "community",
+          "risk": "safe",
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "artifact": "https://example.invalid/releases/io.github.test.demo-1.0.0.tzx",
+          "sha256": "330ab4d3bfefac87f97072e64a5bf733961ab4c709bba5ebbc56f9d032b172cb",
+          "signature": "https://example.invalid/releases/io.github.test.demo-1.0.0.tzx.minisig",
+          "permissions": {
+            "data": [
+              "tasks:read"
+            ],
+            "network": [],
+            "hooks": [],
+            "outward_actions": []
+          }
+        }
+      ]
+    }
+  ],
+  "revoked": []
+}

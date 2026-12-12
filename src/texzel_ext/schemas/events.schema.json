@@ -1382,6 +1382,30 @@
       ],
       "type": "object"
     },
+    "extension.log": {
+      "description": "The payload of `extension.log`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "text",
+        "version"
+      ],
+      "type": "object"
+    },
     "extension.notice": {
       "description": "The payload of `extension.notice`.",
       "properties": {
@@ -1430,6 +1454,92 @@
         "extension",
         "level",
         "reason",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.schedule_changed": {
+      "description": "The payload of `extension.schedule_changed`.",
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "cron": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "previous": {
+          "type": "string"
+        },
+        "schedule": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "cron",
+        "extension",
+        "level",
+        "schedule",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.schedule_run": {
+      "description": "The payload of `extension.schedule_run`.",
+      "properties": {
+        "calls": {
+          "type": "integer"
+        },
+        "catch_up": {
+          "type": "boolean"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "manual": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "integer"
+        },
+        "schedule": {
+          "type": "string"
+        },
+        "scheduled_for": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "calls",
+        "catch_up",
+        "extension",
+        "level",
+        "manual",
+        "run_id",
+        "schedule",
+        "scheduled_for",
+        "state",
         "version"
       ],
       "type": "object"

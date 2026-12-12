@@ -162,6 +162,12 @@ class Ctx:
     def vault(self) -> Vault:
         return Vault(self.api)
 
+    @property
+    def recordings(self):
+        """`ctx.recordings.get(id)` and `ctx.recordings.markdown(id)`: one recording with its summary, tasks and transcript (the `transcript:read` permission)."""
+        from .recordings import Recordings
+        return Recordings(self.api)
+
     def notice(self, title: str, message: str = "") -> None:
         """Put a notice in the owner's Activity (the `notices` permission). Texzel adds it when the handler succeeds, so a handler that fails leaves none.
         The title is cut to 120 characters and the message to 2,000. A call keeps the first 5 notices and logs a warning for the rest."""
@@ -183,8 +189,16 @@ class Extension:
         self.option_handlers: dict[str, Callable] = {}
         self.test_handler: Callable | None = None
         self.hook_handlers: dict[str, Callable] = {}
+        self.schedule_handlers: dict[str, Callable] = {}
 
     # --- registration ---
+    def schedule(self, name: str):
+        """`@ext.schedule("digest")`: the handler of a schedule that the manifest declares under `schedules`. It gets `ctx` and a `Run`, and may return `More(after=5)`."""
+        def deco(fn):
+            self.schedule_handlers[name] = fn
+            return fn
+        return deco
+
     def on(self, *types: str):
         def deco(fn):
             for t in types:

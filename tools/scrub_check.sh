@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scrub check: fails when a tracked file holds a secret, a home path, the box address, the private host,
+# Scrub check: fails when a tracked file holds a secret, a home path, a LAN address, a private name,
 # the old product name or personal data (an email address).
 #
 # Usage: tools/scrub_check.sh [--neutral] [repo-dir]
@@ -41,9 +41,15 @@ check() {
   [ -n "$out" ] && report "$label" "$out"
 }
 
-check "box address or LAN range" '192\.168\.'
-check "home path or user name" '/home/|razr93|crxssrazr93|~/projects/texzel|~/Desktop/Tools' -i
-check "private host" 'git\.rzrxr\.co' -i
+check "LAN address" '192\.168\.'
+check "home path" '/home/|~/projects/|~/Desktop/' -i
+# Private hosts and account names, one extended regex per line, in a file that is never committed.
+private="${SCRUB_PRIVATE:-$HOME/.config/texzel-scrub/private.txt}"
+if [ -f "$private" ]; then
+  while IFS= read -r re; do
+    [ -n "$re" ] && check "private name" "$re" -i
+  done < "$private"
+fi
 check "secret" '(hf_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|BEGIN [A-Z ]*PRIVATE KEY)'
 if [ "$neutral" = 1 ]; then
   check "personal workload name" 'comfy(ui)?|telegram|strata|coder' -i -w

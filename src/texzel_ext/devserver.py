@@ -16,8 +16,10 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import codecheck, manifest as mf, protocol, routes
+from . import codecheck, manifest as mf, protocol, risk, routes
+from .oauthbrowser import inject_hosts
 
+FAKE_TOKEN = "fake-sign-in-token"  # what `texzel ext dev` adds for a sign in that needs a browser: no real service is asked
 DEV_DIR = ".texzel-dev"
 FAKE_PORT = 8790
 
@@ -70,7 +72,8 @@ class ReportTransport(httpx.BaseTransport):
         host = (request.url.host or "").lower()
         if host not in self.allowed:
             self.report(f"WOULD BLOCK {host}: add it to permissions.network.")
-        if self.inject and self.secret is not None and self.inject.get("host", "").lower() == host:
+        named = {h.lower() for h in inject_hosts(self.inject)}
+        if self.inject and self.secret is not None and host in named and (request.url.scheme == "https" or not self.inject.get("hosts")):  # a list of hosts is a browser sign in: https only
             request.headers[self.inject["header"]] = self.inject["format"].replace("{secret}", self.secret).replace("{basic}", base64.b64encode(self.secret.encode()).decode())
         if host in self.routes:
             target = urlsplit(self.routes[host])
@@ -87,6 +90,9 @@ class Dev:
         self.settings = settings or {}
         self.secrets = dict(secrets or {})
         self.sign_in = self.secrets.pop("auth", None)
+        if self.sign_in is None and (self.manifest.get("auth") or {}).get("type") in ("oauth2", "oauth2_device"):
+            self.sign_in = FAKE_TOKEN  # a fake sign in: the proxy adds this token for the hosts of auth.inject, as the real one does after the owner signed in
+            say("Fake sign in: the token is " + FAKE_TOKEN + ". Nothing is asked from the service.")
         self.routes = routes_ or {}
         perms = self.manifest.get("permissions") or {}
         self.fake = FakeTexzel(set(perms.get("data") or []), fake_port)
@@ -111,8 +117,8 @@ class Dev:
     def start(self):
         self.fake.start()
         perms = self.manifest.get("permissions") or {}
-        allowed = {h.lower() for h in perms.get("network") or [] if not h.startswith("{")}
-        for h in perms.get("network") or []:
+        allowed = {h.lower() for h in risk.hosts(self.manifest) if not h.startswith("{")}
+        for h in risk.hosts(self.manifest):
             if h.startswith("{settings."):
                 u = self.settings.get(h[10:-1], "")
                 if u:

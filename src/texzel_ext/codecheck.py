@@ -9,7 +9,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import fixtures, routes
+from . import fixtures, risk, routes, scan as scanlib
 from .ext import CalendarSource, Extension, TaskConnector
 from .manifest import Problem, load as load_manifest
 
@@ -28,9 +28,18 @@ def source_files(root: Path) -> list[Path]:
     return sorted(set(out))
 
 
+def wheel_paths(root: Path) -> list[Path]:
+    """The wheels of a project (`wheels/` and `dist/wheels/`, where `texzel ext package --wheels` puts them). The runtime puts each one on `sys.path` as a zip file,
+    ahead of the code, and nothing is unpacked. A test run does the same, so a library that only works unpacked fails here and not after the install."""
+    return sorted(p for folder in (root / "wheels", root / "dist" / "wheels") if folder.is_dir() for p in folder.glob("*.whl"))
+
+
 def import_entry(root: Path, entry: str):
     """The object that `entry` (`module:name`) names. Raises LookupError with a plain message."""
     mod, _, name = entry.partition(":")
+    for w in reversed(wheel_paths(root)):
+        if str(w) not in sys.path:
+            sys.path.insert(0, str(w))
     for p in (root / "src", root):
         if p.is_dir() and str(p) not in sys.path:
             sys.path.insert(0, str(p))
@@ -110,22 +119,27 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
     if man.get("kind") != "code":
         return out
     perms = man.get("permissions") or {}
-    files = source_files(root)
-    allowed = {h.lower() for h in perms.get("network") or [] if not h.startswith("{")}
-    has_setting_host = any(h.startswith("{") for h in perms.get("network") or [])
-    seen = set()
-    for host, f, line in hosts_in_source(files):
-        if host in allowed or host in ("127.0.0.1", "localhost") or has_setting_host and host not in seen and False:
-            continue
-        if (host, f) in seen or perms.get("network_any"):
-            continue
-        seen.add((host, f))
-        out.append(Problem("network_undeclared", "/permissions/network", f"{f.relative_to(root)}:{line} connects to {host}.", f"Add {host} to permissions.network, or remove the request."))
     scopes = set(perms.get("data") or [])
-    for method, path, f, line in api_calls(files):
-        need = routes.scope_for(method, path)
-        if need is None or (need and need not in scopes):
-            out.append(Problem("scope_missing", "/permissions/data", f"{f.relative_to(root)}:{line} calls {method} {path}, which needs {need or 'an owner session'}.", f"Add {need} to permissions.data." if need else "Remove the call. An extension cannot use this route."))
+    res = scanlib.scan_folder(root, man)  # reads the source with ast and runs none of it
+    for u in res.undeclared:
+        loc = f"{u.file}:{u.line}"
+        if u.kind == "host":
+            out.append(Problem("network_undeclared", "/permissions/network", f"{loc} connects to {u.name}.", f"Add {u.name} to permissions.network, or remove the request."))
+        elif u.kind == "scope":
+            out.append(Problem("scope_missing", "/permissions/data", f"{loc} {u.what}", f"Add {u.name} to permissions.data."))
+        elif u.kind == "forbidden_route":
+            out.append(Problem("scope_missing", "/permissions/data", f"{loc} {u.what}", "Remove the call. An extension cannot use this route."))
+        elif u.kind == "notices":
+            out.append(Problem("notice_permission", "/permissions/notices", f"{loc} calls ctx.notice, and permissions.notices is not true.", "Add notices: true to permissions."))
+        elif u.kind == "hook":
+            out.append(Problem("handler_undeclared", f"/hooks/{u.name}", f"{loc} has a hook at {u.name} that the manifest does not declare.", f"Add {u.name} to hooks."))
+        elif u.kind == "schedule":
+            out.append(Problem("handler_undeclared", f"/schedules/{u.name}", f"{loc} answers the schedule {u.name}, which the manifest does not declare.", f"Add {u.name} to schedules."))
+        elif u.kind == "credentials":
+            out.append(Problem("scan_undeclared", "/permissions/credentials", f"{loc} {u.what}", "Add credentials.direct to permissions, or remove the use."))
+    out.extend(p for p in res.problems() if p.code in ("scan_unreadable", "scan_too_big") or p.level == "warning")
+    if not res.ok and any(p.code in ("scan_unreadable", "scan_too_big") for p in out):
+        return out  # code that Texzel cannot read is not imported either
     try:
         ext = import_entry(root, man["entry"])
     except LookupError as e:
@@ -154,6 +168,12 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
         out.append(Problem("handler_missing", "/actions", f"The action {a} has no @ext.action handler.", f'Add @ext.action("{a}").'))
     for a in sorted(set(ext.action_handlers) - action_ids):
         out.append(Problem("handler_undeclared", "/actions", f"The code has an action {a} that the manifest does not declare.", f"Add {a} to actions."))
+    declared_schedules = set(man.get("schedules") or {}) if isinstance(man.get("schedules"), dict) else set()
+    for n in sorted(declared_schedules - set(ext.schedule_handlers)):
+        out.append(Problem("handler_missing", f"/schedules/{n}", f"The schedule {n} has no @ext.schedule handler.", f'Add @ext.schedule("{n}"), or remove the schedule.'))
+    for n in sorted(set(ext.schedule_handlers) - declared_schedules):
+        if not any(p.path == f"/schedules/{n}" for p in out):
+            out.append(Problem("handler_undeclared", f"/schedules/{n}", f"The code has a schedule {n} that the manifest does not declare.", f"Add {n} to schedules."))
     for name, s in (man.get("settings") or {}).items():
         if s.get("options") and name not in ext.option_handlers:
             out.append(Problem("options_missing", f"/settings/{name}", f"The setting {name} has options: true and no @ext.options handler.", f'Add @ext.options("{name}").'))
@@ -166,15 +186,8 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
         out.append(Problem("connector_calls", "/connector", "A CalendarSource needs list_events.", "Write list_events."))
     if isinstance(ext, CalendarSource) and ({"create_event", "delete_event"} & ext.connector_calls()) and "calendar:write" not in scopes:
         out.append(Problem("scope_missing", "/permissions/data", "The CalendarSource writes events (create_event or delete_event) and calendar:write is not in permissions.data.", "Add calendar:write to permissions.data."))
-    if not perms.get("notices"):
-        for f, line in notice_calls(files):
-            out.append(Problem("notice_permission", "/permissions/notices", f"{f.relative_to(root)}:{line} calls ctx.notice, and permissions.notices is not true.", "Add notices: true to permissions."))
-    vault = [(f, line) for f, line in vault_calls(files)]
-    if vault and "vault:write" not in scopes:
-        f, line = vault[0]
-        out.append(Problem("scope_missing", "/permissions/data", f"{f.relative_to(root)}:{line} uses ctx.vault, which needs vault:write.", "Add vault:write to permissions.data."))
     for point in ext.hook_handlers:
-        if point not in {h.get("point") for h in man.get("hooks") or []}:
+        if point not in {h.get("point") for h in man.get("hooks") or []} and not any(p.path == f"/hooks/{point}" for p in out):
             out.append(Problem("handler_undeclared", f"/hooks/{point}", f"The code has a hook at {point} that the manifest does not declare.", f"Add {point} to hooks."))
     return out
 

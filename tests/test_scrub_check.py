@@ -15,14 +15,11 @@ OLD_NAME = bytes.fromhex("6d656d726969").decode()
 
 # label, planted line, needs --neutral
 BAD = [
-    ("box address", "server = " + "192." + "168.2.186", False),
+    ("lan address", "server = " + "192." + "168.1.10", False),
     ("lan range", "net = " + "192." + "168.0.0/16", False),
     ("home path", "path = " + "/ho" + "me/someone/project", False),
-    ("user name razr", "user = " + "raz" + "r93", False),
-    ("user name crxss", "owner = " + "crxss" + "razr93", False),
     ("desktop path", "cd " + "~/Desk" + "top/Tools", False),
     ("project path", "cd " + "~/projects/" + "texzel", False),
-    ("private host", "remote = git." + "rzrxr" + ".co", False),
     ("hf token", "token = " + "hf" + "_" + "a" * 30, False),
     ("sk token", "key = " + "sk" + "-" + "b" * 30, False),
     ("github token", "gh = " + "ghp" + "_" + "c" * 36, False),
@@ -73,6 +70,16 @@ def test_workload_names_are_checked_only_in_neutral_mode(tmp_path, label, line, 
     repo = make_repo(tmp_path / "r", {**CLEAN, "docs/note.md": line + "\n"})
     assert scrub(repo).returncode == 0
     assert scrub(repo, "--neutral").returncode == 1
+
+
+def test_names_in_the_private_file_are_caught(tmp_path, monkeypatch):
+    repo = make_repo(tmp_path / "r", {**CLEAN, "docs/note.md": "remote = git.private.example\n"})
+    monkeypatch.setenv("SCRUB_PRIVATE", str(tmp_path / "none.txt"))
+    assert scrub(repo).returncode == 0
+    (tmp_path / "names.txt").write_text("someone-else\ngit\\.private\\.example\n")
+    monkeypatch.setenv("SCRUB_PRIVATE", str(tmp_path / "names.txt"))
+    r = scrub(repo)
+    assert r.returncode == 1 and "docs/note.md" in r.stdout
 
 
 def test_the_old_name_in_a_file_name_is_caught(tmp_path):
