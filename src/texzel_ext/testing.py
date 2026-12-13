@@ -12,11 +12,14 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import eventscope, fixtures, manifest as manifestlib, risk, routes, schedules
+from . import eventscope, fixtures, manifest as manifestlib, risk, routes, schedules, webhooks
 from .schedules import More, Run
+from .webhooks import FakeSender, Signed, Webhook  # noqa: F401 - re-exported: a test builds a message with `FakeSender` and changes it
 from .errors import BlockedHost, ExtError, NeedsSignIn, RateLimited, Refused, SchemaError, Timeout, TryAgain, UnexpectedRequest
 from .ai import ROUTE as AI_ROUTE, SCOPE as AI_SCOPE
 from .fakeai import FakeAi
+from .fakefiles import FakeFiles
+from .files import RENDER_ROUTE, ROUTE as FILES_ROUTE
 from .ext import VAULT_MAX_BYTES, Ctx, Extension, Log, State, TaskConnector, health_of, vault_path_ok
 from .models import CalendarEntry, CalendarEvent, Decision, Event, Health, Item, Items, Link, Option, Task
 from .protocol import _check, action_schemas
@@ -25,7 +28,7 @@ from .fakeoauth import FakeOAuthService  # noqa: F401 - re-exported for the test
 from .oauthbrowser import inject_hosts
 from .signing import signed_request, test_keypair  # noqa: F401 - re-exported: the names testing.md gives
 
-__all__ = ["FakeDeviceService", "FakeOAuthService", "Harness", "Outcome", "ScheduleOutcome", "SyncRig", "fixtures", "signed_request", "test_keypair", "UnexpectedRequest", "BlockedHost", "SchemaError"]
+__all__ = ["FakeDeviceService", "FakeOAuthService", "FakeSender", "Harness", "Outcome", "ScheduleOutcome", "Signed", "SyncRig", "WebhookOutcome", "fixtures", "signed_request", "test_keypair", "UnexpectedRequest", "BlockedHost", "SchemaError"]
 __test__ = False  # this module has no tests for pytest to collect
 
 
@@ -47,6 +50,24 @@ class ScheduleOutcome:
     calls: int = 0
     waits: list = field(default_factory=list)
     stopped: str = ""
+
+
+@dataclass
+class WebhookOutcome:
+    """The result of `Harness.webhook`. `status` is what the sender is told: 200 for a message that the server took (also a second copy of one, and a handshake) and 404 for every
+    refusal, whatever the reason. `reason` is only for your test (`signature`, `timestamp`, `method`, `content_type`, `too_big` or `handshake`): the real sender never sees it.
+    `handled` is true when the handler ran, `reply` is the text of a handshake (nothing is stored then), and `webhook` is what the handler got."""
+
+    ok: bool = True
+    error: str | None = None
+    message: str = ""
+    status: int = 200
+    accepted: bool = True
+    handled: bool = False
+    duplicate: bool = False
+    reply: str | None = None
+    reason: str = ""
+    webhook: Webhook | None = None
 
 
 def _when(value) -> datetime:
@@ -150,7 +171,9 @@ class Harness:
         self.vault_files: dict[str, str] = {}  # the vault folder of the fake API: path to text. `vault_set = False` makes the API answer 409
         self.vault_set = True
         self.ai = FakeAi(self.manifest)  # the AI route of the server: no model is ever called
+        self.files = FakeFiles(self.manifest)  # the file route of the server: nothing is written to a disk
         self.last_idempotency_key = ""
+        self._webhook_seen: set[str] = set()  # the messages that the fake server has taken, so a second copy is told apart
         self._state = State(state or {})
         self._logs: list[tuple[str, str]] = []
         self._seq = 0
@@ -208,6 +231,12 @@ class Harness:
                 if request.url.path.startswith("/api/v1/vault/notes/"):
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self._vault_answer(request)
+                if request.url.path == FILES_ROUTE:
+                    fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+                    return self.files.respond(request)
+                if request.url.path == RENDER_ROUTE:
+                    fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+                    return self.files.respond_render(request)
                 if request.url.path == AI_ROUTE:
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self.ai.respond(request)
@@ -335,6 +364,68 @@ class Harness:
     def run_due(self, name: str, start: str | datetime, end: str | datetime, tz: str = "UTC") -> list["ScheduleOutcome"]:
         """Run the handler once for each due time between `start` and `end`, as the server does with a clock that runs on."""
         return [self.run_schedule(name, t) for t in self.due_times(name, start, end, tz)]
+
+    # ----- incoming webhooks -----
+    def fake_sender(self, name: str) -> FakeSender:
+        """A sender for the webhook `name`: it signs a message as the service of `verify.type` does, with the secret that you gave the harness (`secrets={...}`)."""
+        return FakeSender(self._webhook_spec(name), self._webhook_secret(name), _when(self.now).timestamp())
+
+    def _webhook_spec(self, name: str) -> dict:
+        spec = (self.manifest.get("webhooks") or {}).get(name)
+        if not isinstance(spec, dict):
+            raise KeyError(f"The manifest has no webhook {name}.")
+        return spec
+
+    def _webhook_secret(self, name: str) -> str:
+        setting = (self._webhook_spec(name).get("verify") or {}).get("secret", "")
+        secret = self.secrets.get(setting)
+        if not secret:
+            raise ValueError(f"Give the harness the secret of the webhook {name}: Harness(ext, secrets={{{setting!r}: 'a test secret'}}).")
+        return str(secret)
+
+    def webhook(self, name: str, body=b"{}", *, signature: str = "right", at: str | datetime | None = None, delivery_id: str | None = None, content_type: str | None = None,
+                headers: dict | None = None, method: str = "POST", message: Signed | None = None) -> WebhookOutcome:
+        """Send one message to the webhook `name` as a sender would, and run what the server runs before the handler: the method, the content type, the size, the check, the time and the
+        replay. A message that passes goes to the handler of `@ext.webhook(name)`. A refusal is 404 whatever the reason, and the handler does not run.
+
+        `body` is bytes, text, or a dict or list (sent as JSON). `signature` is `right`, `wrong` (one byte of the signature is changed) or `none` (no signature or token at all). `at` is the time
+        in the message (a test of an old message), `delivery_id` fills the delivery id header, and `headers` adds headers. `message` is a `Signed` from `h.fake_sender(name)`, for a message that
+        you changed after it was signed (a replay, a larger body). The same signed message sent twice is taken once: the second answer is 200 with `duplicate=True`."""
+        spec, secret = self._webhook_spec(name), self._webhook_secret(name)
+        now = _when(self.now).timestamp()
+        if message is None:
+            sender = FakeSender(spec, secret, now)
+            at_s = _when(at).timestamp() if at is not None else now
+            if signature == "none":
+                raw, ctype = sender._body(body)  # noqa: SLF001
+                message = Signed({"content-type": content_type or ctype}, raw)
+            else:
+                message = sender.sign(body, at=at_s, delivery_id=delivery_id, content_type=content_type, wrong=signature == "wrong")
+        sent = {k.lower(): str(v) for k, v in {**message.headers, **(headers or {})}.items()}
+        verdict = webhooks.check(spec, secret, method=message.method if method == "POST" else method, headers=sent, body=message.body, query=message.query, now=now)
+        if not verdict.ok:
+            return WebhookOutcome(False, "refused", "The server answers 404 and keeps nothing.", 404, False, reason=verdict.reason)
+        if verdict.reply is not None:
+            return WebhookOutcome(True, status=200, reply=verdict.reply, accepted=True)
+        if any(k in self._webhook_seen for k in verdict.keys):
+            return WebhookOutcome(True, status=200, duplicate=True)
+        self._webhook_seen.update(verdict.keys)
+        hook = Webhook(name, message.body, verdict.content_type, webhooks.pass_headers(spec, sent), datetime.fromtimestamp(now, timezone.utc), verdict.delivery_id)
+        fn = self.ext.webhook_handlers.get(name)
+        if fn is None:
+            return WebhookOutcome(False, "refused", f"The extension has no handler for the webhook {name}.", 200, True, webhook=hook)
+        ctx = self._ctx(f"webhook:{name}:{hook.delivery_id}")
+        try:
+            fn(ctx, hook)
+        except Exception as e:  # noqa: BLE001
+            if isinstance(e, (UnexpectedRequest, BlockedHost, SchemaError)):
+                self._commit(ctx, False)
+                raise
+            self._commit(ctx, False)
+            o = _outcome_of(e)
+            return WebhookOutcome(False, o.error, o.message, 200, True, True, webhook=hook)
+        self._commit(ctx, True)
+        return WebhookOutcome(True, status=200, handled=True, webhook=hook)
 
     # ----- actions, options, test, hooks -----
     def action(self, action_id: str, inputs: dict, from_ai: bool = False):

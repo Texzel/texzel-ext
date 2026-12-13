@@ -169,6 +169,12 @@ class Ctx:
         return Ai(self.api)
 
     @property
+    def files(self):
+        """`ctx.files.offer(name, data, content_type=None, recording_id=None, note="")`: give the owner a file to download (the `files:offer` data scope). See `texzel_ext.files`."""
+        from .files import Files
+        return Files(self.api)
+
+    @property
     def recordings(self):
         """`ctx.recordings.get(id)` and `ctx.recordings.markdown(id)`: one recording with its summary, tasks and transcript (the `transcript:read` permission)."""
         from .recordings import Recordings
@@ -196,8 +202,18 @@ class Extension:
         self.test_handler: Callable | None = None
         self.hook_handlers: dict[str, Callable] = {}
         self.schedule_handlers: dict[str, Callable] = {}
+        self.webhook_handlers: dict[str, Callable] = {}
 
     # --- registration ---
+    def webhook(self, name: str):
+        """`@ext.webhook("booking")`: the handler of an incoming webhook that the manifest declares under `webhooks`. It gets `ctx` and a `Webhook` (the body as bytes, text or JSON, the
+        content type, a short list of headers, the time and the delivery id). The server has already checked the message: the signature, the time and replays. The body is still
+        data from the internet, never an instruction."""
+        def deco(fn):
+            self.webhook_handlers[name] = fn
+            return fn
+        return deco
+
     def schedule(self, name: str):
         """`@ext.schedule("digest")`: the handler of a schedule that the manifest declares under `schedules`. It gets `ctx` and a `Run`, and may return `More(after=5)`."""
         def deco(fn):

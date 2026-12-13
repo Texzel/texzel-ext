@@ -1606,6 +1606,93 @@
       ],
       "type": "object"
     },
+    "extension.file_offered": {
+      "description": "The payload of `extension.file_offered`.",
+      "properties": {
+        "expires_at": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "file_id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expires_at",
+        "extension",
+        "file_id",
+        "level",
+        "name",
+        "recording_id",
+        "size",
+        "type",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.file_removed": {
+      "description": "The payload of `extension.file_removed`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "file_id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "file_id",
+        "level",
+        "recording_id",
+        "size",
+        "type",
+        "version",
+        "why"
+      ],
+      "type": "object"
+    },
     "extension.installed": {
       "description": "The payload of `extension.installed`.",
       "properties": {
@@ -1827,6 +1914,73 @@
         "version": {}
       },
       "required": [],
+      "type": "object"
+    },
+    "extension.webhook_changed": {
+      "description": "The payload of `extension.webhook_changed`.",
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "webhook": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "extension",
+        "level",
+        "version",
+        "webhook"
+      ],
+      "type": "object"
+    },
+    "extension.webhook_received": {
+      "description": "The payload of `extension.webhook_received`.",
+      "properties": {
+        "bytes": {
+          "type": "integer"
+        },
+        "content_type": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "message_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "webhook": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "content_type",
+        "extension",
+        "level",
+        "message_id",
+        "version",
+        "webhook"
+      ],
       "type": "object"
     },
     "fillers.done": {

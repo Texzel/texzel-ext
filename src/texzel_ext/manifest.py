@@ -19,7 +19,7 @@ from jsonschema.exceptions import SchemaError as JsonSchemaError
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.version import InvalidVersion, Version
 
-from . import devicecaps, eventscope, risk, schedules
+from . import devicecaps, eventscope, risk, schedules, webhooks
 
 FILE_NAME = "texzel-extension.yaml"
 OPEN_LICENCES = frozenset({
@@ -32,8 +32,8 @@ BUDGET_DEFAULT_MAX = 300
 # Fields a kind cannot have (manifest.md, `kind`).
 _PERM_CODE_ONLY = ("network", "network_any", "credentials", "limits", "background", "ai", "ai_requests_per_day")
 KIND_FORBIDDEN: dict[str, list[str]] = {
-    "no-code": ["entry", "url", "events", "actions", "hooks", "schedules", "connector", "auth"] + [f"permissions/{p}" for p in (*_PERM_CODE_ONLY, "notices", "oauth_device")],
-    "remote": ["entry", "contents", "hooks", "schedules", "auth"] + [f"permissions/{p}" for p in _PERM_CODE_ONLY],
+    "no-code": ["entry", "url", "events", "actions", "hooks", "schedules", "webhooks", "connector", "auth"] + [f"permissions/{p}" for p in (*_PERM_CODE_ONLY, "notices", "oauth_device")],
+    "remote": ["entry", "contents", "hooks", "schedules", "webhooks", "auth"] + [f"permissions/{p}" for p in _PERM_CODE_ONLY],
     "code": ["url", "contents"],
 }
 _SETTING_REF = re.compile(r"^\{settings\.([a-z][a-z0-9_]*)\}$")
@@ -138,6 +138,9 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
             kind_name = {"no-code": "A no-code", "remote": "A remote", "code": "A code"}[kind]
             tail = " Your own server signs in to the service." if name == "auth" and kind == "remote" else ""
             out.append(Problem("kind_field", "/" + name, f"{kind_name} extension cannot have {name.replace('/', '.')}.", f"Remove {name.replace('/', '.')}.{tail}"))
+    if "files:offer" in (perms.get("data") or []) and kind in ("no-code", "remote"):  # files are offered with ctx.files, so only code can
+        kind_name = {"no-code": "A no-code", "remote": "A remote"}[kind]
+        out.append(Problem("kind_field", "/permissions/data", f"{kind_name} extension cannot have files:offer.", "Remove files:offer from permissions.data."))
     kind_reported = any(p.code == "kind_field" for p in out)
     source_needed = False
     for err in sorted(_validator().iter_errors(manifest), key=lambda e: (list(map(str, e.absolute_path)), e.message)):
@@ -240,6 +243,10 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
         out.append(Problem("event_scope", path, message, fix, "warning"))
     for code, path, message, fix in schedules.problems(manifest):
         out.append(Problem(code, path, message, fix))
+    for code, path, message, fix in webhooks.problems(manifest):
+        out.append(Problem(code, path, message, fix))
+    for code, path, message, fix in webhooks.warnings(manifest):
+        out.append(Problem(code, path, message, fix, "warning"))
     seen: set[tuple[str, str]] = set()
     unique = []
     for p in sorted(out, key=lambda p: (p.path, p.code)):

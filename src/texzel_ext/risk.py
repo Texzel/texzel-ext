@@ -76,6 +76,8 @@ def rows(manifest: dict) -> list[tuple[str, str]]:
         out.append(("ai", t["ai"]))
     if manifest.get("hooks"):
         out.append(("hooks", t["hooks"]))
+    if isinstance(manifest.get("webhooks"), dict) and manifest["webhooks"]:
+        out.append(("webhooks", t["webhooks"]))
     if perms.get("network_any"):
         out.append(("network_any", t["network_any"]))
     if perms.get("credentials"):
@@ -140,6 +142,9 @@ def permission_list(manifest: dict) -> dict:
             snap[k] = True
     if perms.get("ai"):
         snap["ai"] = {"requests_per_day": ai_requests(manifest)}  # a dict, so a higher number counts as growth and a lower one does not
+    if isinstance(manifest.get("webhooks"), dict) and manifest["webhooks"]:
+        from . import webhooks
+        snap["webhooks"] = webhooks.verify_types(manifest)  # a dict: a new webhook, or a changed check, counts as growth. A removed one does not
     if perms.get("credentials"):
         snap["credentials"] = {"direct": sorted(perms["credentials"]["direct"])}
     if perms.get("limits"):

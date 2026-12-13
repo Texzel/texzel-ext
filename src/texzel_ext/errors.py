@@ -93,9 +93,38 @@ class AiBadAnswer(TryAgain):
     """The answer did not match the schema that was given."""
 
 
+class FileNotAllowed(Refused):
+    """`ctx.files.offer` was refused: the manifest has no `files:offer` in `permissions.data`, the recording is one that the extension may not read, or the owner turned the extension off."""
+
+
+class FileTooBig(Refused):
+    """The file is over 20 MB."""
+
+
+class FileTypeNotAllowed(Refused):
+    """The ending of the name is not on the list of types (html, svg and zip never are), or the content type does not fit the ending."""
+
+
+class FileBadContent(Refused):
+    """The bytes do not fit the type: the first bytes, the text, or the parts of an Office file. A macro enabled Office file is refused with this error too."""
+
+
+class FileLimitReached(RateLimited):
+    """The extension made too many files today. `resets_at` is when the next day starts, in the owner's time zone (ISO 8601 with offset). `after` counts the seconds."""
+
+    def __init__(self, message: str = "", after: int = 3600, resets_at: str = ""):
+        super().__init__(message or "This extension made too many files today.", after=after)
+        self.resets_at = str(resets_at)
+
+
+class FileFull(Refused):
+    """The extension uses all of its space for files. Files go away after a time, and the owner can delete them."""
+
+
 # The WP-N3 error kinds (build contract H5).
 KINDS = {"TryAgain": "transient", "RateLimited": "rate_limited", "NeedsSignIn": "auth", "Refused": "invalid", "Timeout": "timeout", "Changed": "conflict", "StateFull": "invalid",
-         "AiNotAllowed": "invalid", "AiTooLong": "invalid", "AiLimitReached": "rate_limited", "AiModelOff": "transient", "AiTimeout": "timeout", "AiBadAnswer": "transient"}
+         "AiNotAllowed": "invalid", "AiTooLong": "invalid", "AiLimitReached": "rate_limited", "AiModelOff": "transient", "AiTimeout": "timeout", "AiBadAnswer": "transient",
+         "FileNotAllowed": "invalid", "FileTooBig": "invalid", "FileTypeNotAllowed": "invalid", "FileBadContent": "invalid", "FileLimitReached": "rate_limited", "FileFull": "invalid"}
 
 
 class NoticeNotAllowed(AssertionError):

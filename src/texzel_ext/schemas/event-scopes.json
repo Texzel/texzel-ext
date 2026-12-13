@@ -1043,6 +1043,7 @@
       "gate": null,
       "guard": {
         "message": "owner",
+        "name": "recordings:read",
         "text": "owner",
         "title": "owner"
       },
@@ -1050,11 +1051,14 @@
         "calls",
         "catch_up",
         "cron",
+        "file_id",
         "host",
         "manual",
         "previous",
         "schedule",
-        "scheduled_for"
+        "scheduled_for",
+        "webhook",
+        "why"
       ],
       "own": true,
       "types": [

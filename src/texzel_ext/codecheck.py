@@ -137,6 +137,8 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
             out.append(Problem("handler_undeclared", f"/hooks/{u.name}", f"{loc} has a hook at {u.name} that the manifest does not declare.", f"Add {u.name} to hooks."))
         elif u.kind == "schedule":
             out.append(Problem("handler_undeclared", f"/schedules/{u.name}", f"{loc} answers the schedule {u.name}, which the manifest does not declare.", f"Add {u.name} to schedules."))
+        elif u.kind == "webhook":
+            out.append(Problem("handler_undeclared", f"/webhooks/{u.name}", f"{loc} answers the webhook {u.name}, which the manifest does not declare.", f"Add {u.name} to webhooks."))
         elif u.kind == "credentials":
             out.append(Problem("scan_undeclared", "/permissions/credentials", f"{loc} {u.what}", "Add credentials.direct to permissions, or remove the use."))
     out.extend(p for p in res.problems() if p.code in ("scan_unreadable", "scan_too_big") or p.level == "warning")
@@ -176,6 +178,12 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
     for n in sorted(set(ext.schedule_handlers) - declared_schedules):
         if not any(p.path == f"/schedules/{n}" for p in out):
             out.append(Problem("handler_undeclared", f"/schedules/{n}", f"The code has a schedule {n} that the manifest does not declare.", f"Add {n} to schedules."))
+    declared_webhooks = set(man.get("webhooks") or {}) if isinstance(man.get("webhooks"), dict) else set()
+    for n in sorted(declared_webhooks - set(ext.webhook_handlers)):
+        out.append(Problem("handler_missing", f"/webhooks/{n}", f"The webhook {n} has no @ext.webhook handler.", f'Add @ext.webhook("{n}"), or remove the webhook.'))
+    for n in sorted(set(ext.webhook_handlers) - declared_webhooks):
+        if not any(p.path == f"/webhooks/{n}" for p in out):
+            out.append(Problem("handler_undeclared", f"/webhooks/{n}", f"The code has a webhook {n} that the manifest does not declare.", f"Add {n} to webhooks."))
     for name, s in (man.get("settings") or {}).items():
         if s.get("options") and name not in ext.option_handlers:
             out.append(Problem("options_missing", f"/settings/{name}", f"The setting {name} has options: true and no @ext.options handler.", f'Add @ext.options("{name}").'))

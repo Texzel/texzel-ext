@@ -171,6 +171,11 @@ class ScanResult:
         return sorted({u.name for u in self.uses if u.kind == "schedule"})
 
     @property
+    def webhooks(self) -> list[str]:
+        """The incoming webhooks that the code answers (`@ext.webhook("name")`)."""
+        return sorted({u.name for u in self.uses if u.kind == "webhook"})
+
+    @property
     def tier(self) -> str:
         return "system" if any(u.kind == "tier" for u in self.uses) else "standard"
 
@@ -192,6 +197,9 @@ class ScanResult:
         for f in self.undeclared:
             out.append(mf.Problem("scan_undeclared", _PATHS.get(f.kind, ""), f"This package does more than its manifest says. {f.where()} {f.what} Texzel will not install it.", _fix_for(f)))
         for f in self.missing:
+            if f.kind == "webhook_missing":
+                out.append(mf.Problem("scan_webhook_missing", f"/webhooks/{f.name}", f"The manifest declares the webhook {f.name}, and no code answers it.", f'Add a function with @ext.webhook("{f.name}"), or remove the webhook.'))
+                continue
             out.append(mf.Problem("scan_schedule_missing", f"/schedules/{f.name}", f"The manifest declares the schedule {f.name}, and no code answers it.", f'Add a function with @ext.schedule("{f.name}"), or remove the schedule.'))
         for f in self.unreadable:
             out.append(mf.Problem("scan_unreadable", f"/{f.file}", f"{UNREADABLE_MESSAGE} {f.where()}: {f.what}. {WAY_FORWARD}", "Remove that code, or open the pull request."))
@@ -204,18 +212,18 @@ class ScanResult:
     def to_dict(self) -> dict:
         """The form the server stores in `extensions.scan`."""
         return {"sdk_version": self.sdk_version, "scan_version": self.scan_version, "ok": self.ok, "derived": self.derived, "declared": self.declared, "shown": self.shown,
-                "scopes": self.scopes, "hosts": self.hosts, "hooks": self.hooks, "schedules": self.schedules, "tier": self.tier, "credentials": self.credentials, "hosts_unknown": self.hosts_unknown,
+                "scopes": self.scopes, "hosts": self.hosts, "hooks": self.hooks, "schedules": self.schedules, "webhooks": self.webhooks, "tier": self.tier, "credentials": self.credentials, "hosts_unknown": self.hosts_unknown,
                 "too_big": self.too_big, "uses": [u.to_dict() for u in self.uses], "undeclared": [u.to_dict() for u in self.undeclared],
                 "unreadable": [u.to_dict() for u in self.unreadable], "notes": [n.to_dict() for n in self.notes], "wheels": list(self.wheels)}
 
 
-_PATHS = {"host": "/permissions/network", "scope": "/permissions/data", "forbidden_route": "/permissions/data", "hook": "/hooks", "schedule": "/schedules", "notices": "/permissions/notices", "ai": "/permissions/ai",
+_PATHS = {"host": "/permissions/network", "scope": "/permissions/data", "forbidden_route": "/permissions/data", "hook": "/hooks", "schedule": "/schedules", "webhook": "/webhooks", "notices": "/permissions/notices", "ai": "/permissions/ai",
           "credentials": "/permissions/credentials", "tier": "/tier", "unused": "/permissions"}
 
 
 def _fix_for(f: Finding) -> str:
     return {"host": f"Add {f.name} to permissions.network, or remove the request.", "scope": f"Add {f.name} to permissions.data, or remove the call.",
-            "forbidden_route": "Remove the call. An extension cannot use this route.", "hook": f"Add {f.name} to hooks, or remove the hook.", "schedule": f"Add {f.name} to schedules, or remove the handler.",
+            "forbidden_route": "Remove the call. An extension cannot use this route.", "hook": f"Add {f.name} to hooks, or remove the hook.", "schedule": f"Add {f.name} to schedules, or remove the handler.", "webhook": f"Add {f.name} to webhooks, or remove the handler.",
             "notices": "Add notices: true to permissions, or remove the call.", "ai": "Add ai: true to permissions, or remove the call.", "credentials": "Add credentials.direct to permissions, or remove the use.",
             "tier": "Set tier: system, or use a surface that every extension may use."}.get(f.kind, "")
 
@@ -356,6 +364,8 @@ class _Reader:
                 self.use("credentials", "credentials", line, "uses ctx.credentials, which needs permissions.credentials.")
             elif node.attr == "ai":
                 self.use("ai", "ai", line, "uses ctx.ai, which needs permissions.ai.")
+            elif node.attr == "files":
+                self.use("scope", "files:offer", line, "uses ctx.files, which needs files:offer.")
 
     def read_name(self, node: ast.Name, line: int) -> None:
         if node.id == "__builtins__":
@@ -407,6 +417,8 @@ class _Reader:
                 self.use("hook", node.args[0].value, line, f"answers the hook {node.args[0].value}, which the manifest does not list.")
             if func.attr == "schedule" and isinstance(owner, ast.Name) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
                 self.use("schedule", node.args[0].value, line, f"answers the schedule {node.args[0].value}, which the manifest does not declare.")
+            if func.attr == "webhook" and isinstance(owner, ast.Name) and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                self.use("webhook", node.args[0].value, line, f"answers the webhook {node.args[0].value}, which the manifest does not declare.")
 
     def read_dynamic(self, qn: str, node: ast.Call, line: int, depth: int) -> None:
         name = qn.rsplit(".", 1)[-1]
@@ -1319,14 +1331,17 @@ def _finish(result: ScanResult, manifest: dict) -> ScanResult:
     data = set(perms.get("data") or [])
     points = {h.get("point") for h in manifest.get("hooks") or [] if isinstance(h, dict)}
     declared_schedules = set(manifest.get("schedules") or {}) if isinstance(manifest.get("schedules"), dict) else set()
+    declared_webhooks = set(manifest.get("webhooks") or {}) if isinstance(manifest.get("webhooks"), dict) else set()
     if manifest.get("kind") == "code" and not result.unreadable and not result.too_big:
         result.missing = [Finding("schedule_missing", n, "", 0, "") for n in sorted(declared_schedules - set(result.schedules))]
+        result.missing += [Finding("webhook_missing", n, "", 0, "") for n in sorted(declared_webhooks - set(result.webhooks))]
     for u in result.uses:
         bad = (u.kind == "host" and not perms.get("network_any") and u.name not in declared_hosts
                or u.kind == "scope" and u.name not in data
                or u.kind == "forbidden_route"
                or u.kind == "hook" and u.name not in points
                or u.kind == "schedule" and u.name not in declared_schedules
+               or u.kind == "webhook" and u.name not in declared_webhooks
                or u.kind == "notices" and not perms.get("notices")
                or u.kind == "ai" and not perms.get("ai")
                or u.kind == "credentials" and not perms.get("credentials")
@@ -1339,7 +1354,8 @@ def _finish(result: ScanResult, manifest: dict) -> ScanResult:
     derived = {"kind": manifest.get("kind"), "permissions": {"data": result.scopes, "network": result.hosts, **({"notices": True} if any(u.kind == "notices" for u in result.uses) else {}),
                                                               **({"ai": True} if any(u.kind == "ai" for u in result.uses) else {}),
                                                               **({"credentials": {"direct": []}} if result.credentials else {})},
-               "hooks": [{"point": p} for p in result.hooks], **({"tier": "system"} if result.tier == "system" else {})}
+               "hooks": [{"point": p} for p in result.hooks], **({"webhooks": {n: {} for n in result.webhooks}} if result.webhooks else {}),
+               **({"tier": "system"} if result.tier == "system" else {})}
     result.derived = risk.level(derived)
     result.declared = risk.level(manifest) if isinstance(manifest, dict) else "safe"
     result.shown = max(result.derived, result.declared, key=risk.LEVELS.index)
@@ -1367,4 +1383,6 @@ def _unused(result: ScanResult, manifest: dict, declared_hosts: set[str]) -> lis
         add("credentials", "permissions.credentials")
     if "vault:write" in (perms.get("data") or []) and "vault:write" not in result.scopes:
         add("vault:write", "vault:write")
+    if "files:offer" in (perms.get("data") or []) and "files:offer" not in result.scopes:
+        add("files:offer", "files:offer")
     return out

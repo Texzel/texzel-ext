@@ -7,11 +7,12 @@ from .errors import Changed, NeedsSignIn, RateLimited, Refused, StateFull, TryAg
 from .ext import CalendarSource, Extension, TaskConnector
 from .models import CalendarEntry, CalendarEvent, Decision, Health, Item, Items, Option
 from .schedules import More
+from .webhooks import Webhook
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 __all__ = [
     "CalendarEntry", "CalendarEvent", "CalendarSource", "Changed", "Decision", "Extension", "Health", "Item", "Items", "More", "NeedsSignIn", "Option",
-    "RateLimited", "Refused", "StateFull", "TaskConnector", "TryAgain",
+    "RateLimited", "Refused", "StateFull", "TaskConnector", "TryAgain", "Webhook",
 ]
 
 def schemas_dir():

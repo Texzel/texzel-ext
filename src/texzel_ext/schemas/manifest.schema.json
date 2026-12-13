@@ -18,8 +18,10 @@
       "oauth_device": "moderate",
       "vault:write": "moderate",
       "ai": "moderate",
+      "webhooks": "moderate",
       "workflows:read": "safe",
       "uploads:write": "safe",
+      "files:offer": "safe",
       "unconfirmed_tasks": "safe",
       "network": "safe",
       "devices:read": "safe",
@@ -317,6 +319,36 @@
         }
       }
     },
+    "webhooks": {
+      "description": "Code extensions only. Incoming webhooks that the extension owns. The key is the name, and `@ext.webhook(name)` is the handler. Texzel makes an address for each, shows it to the owner, and keeps it off until the owner turns it on. Texzel checks each message with the method in `verify` before it stores anything or starts the extension. A webhook with no check is not valid. At most 5.",
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]{0,39}$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "verify"],
+        "properties": {
+          "title": {"description": "What the owner reads, for example New booking.", "type": "string"},
+          "verify": {
+            "description": "How Texzel checks each message. hmac_sha256: a signature of the body in `header`, made with the secret setting, as hex or base64, with an optional `prefix` and an optional `timestamp_header` (the signed text is `<timestamp>.<body>`, and the time must be within `tolerance` seconds). token: the secret itself in `header`. slack, github, stripe and microsoft_graph: the public rule of the service, with `secret` only.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "secret"],
+            "properties": {
+              "type": {"enum": ["hmac_sha256", "token", "slack", "github", "stripe", "microsoft_graph"]},
+              "secret": {"description": "The name of a setting with `type: string` and `secret: true`. The owner types the secret there. It is sealed.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+              "header": {"description": "The header that holds the signature (hmac_sha256) or the secret (token).", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"},
+              "prefix": {"description": "Text before the signature or the secret in the header, for example `sha256=`.", "type": "string", "maxLength": 32},
+              "encoding": {"description": "How the signature is written. Default hex.", "enum": ["hex", "base64"]},
+              "timestamp_header": {"description": "hmac_sha256 only. The header with the time of the message, in seconds.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"},
+              "tolerance": {"description": "How many seconds the time of a message may differ from the time now. 30 to 900, default 300.", "type": "integer", "minimum": 30, "maximum": 900}
+            }
+          },
+          "delivery_id_header": {"description": "hmac_sha256 and token only. A header that holds a different id for each message. The server then ignores an id it has seen in the last 24 hours.", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"},
+          "headers": {"description": "Extra headers that the handler may read, at most 8. Never a header with a signature, a secret, a token, a key or a sign in in its name.", "type": "array", "maxItems": 8, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,63}$"}}
+        }
+      }
+    },
     "actions": {
       "description": "Remote and code extensions. Actions that a workflow step can use.",
       "type": "array",
@@ -372,7 +404,7 @@
           "description": "The API scopes of the extension's token.",
           "type": "array",
           "uniqueItems": true,
-          "items": {"enum": ["recordings:read", "transcript:read", "audio:read", "recordings:write", "tasks:read", "tasks:write", "events:read", "instruction:read", "calendar:read", "calendar:write", "vault:write", "workflows:read", "uploads:write", "devices:read", "images:read", "images:write", "appdata:read"]}
+          "items": {"enum": ["recordings:read", "transcript:read", "audio:read", "recordings:write", "tasks:read", "tasks:write", "events:read", "instruction:read", "calendar:read", "calendar:write", "vault:write", "workflows:read", "uploads:write", "files:offer", "devices:read", "images:read", "images:write", "appdata:read"]}
         },
         "network": {
           "description": "Code extensions only. The exact host names the extension may connect to, each as a plain host name or as {host, sends, why}. No wildcards, no IP addresses, no ports. {settings.<name>} stands for the host of a url setting that the owner types, for a service the owner hosts.",
@@ -454,7 +486,7 @@
       "if": {"properties": {"kind": {"const": "remote"}}},
       "then": {
         "required": ["url"],
-        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["contents"]}, {"required": ["hooks"]}, {"required": ["schedules"]}, {"required": ["auth"]}]},
+        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["contents"]}, {"required": ["hooks"]}, {"required": ["schedules"]}, {"required": ["webhooks"]}, {"required": ["auth"]}]},
         "properties": {"permissions": {"not": {"anyOf": [{"required": ["network"]}, {"required": ["network_any"]}, {"required": ["credentials"]}, {"required": ["limits"]}, {"required": ["background"]}]}}}
       }
     },
@@ -462,7 +494,7 @@
       "if": {"properties": {"kind": {"const": "no-code"}}},
       "then": {
         "required": ["contents"],
-        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["url"]}, {"required": ["hooks"]}, {"required": ["schedules"]}, {"required": ["actions"]}, {"required": ["connector"]}, {"required": ["auth"]}, {"required": ["events"]}]},
+        "not": {"anyOf": [{"required": ["entry"]}, {"required": ["url"]}, {"required": ["hooks"]}, {"required": ["schedules"]}, {"required": ["webhooks"]}, {"required": ["actions"]}, {"required": ["connector"]}, {"required": ["auth"]}, {"required": ["events"]}]},
         "properties": {"permissions": {"not": {"anyOf": [{"required": ["network"]}, {"required": ["network_any"]}, {"required": ["credentials"]}, {"required": ["limits"]}, {"required": ["background"]}]}}}
       }
     },
