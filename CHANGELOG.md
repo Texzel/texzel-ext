@@ -4,6 +4,10 @@ This project follows semantic versioning. A `0.x` version may still break betwee
 
 A new event type or a new optional manifest field is a minor change. A removed name in `texzel_ext.__all__`, a removed command or a manifest field that becomes required is a major change.
 
+## 0.6.1 (13/12/2026)
+
+* Fixed: `texzel ext keygen` failed with "maxmem must be positive and smaller than 2147483647" for a key with a password. Signing with such a key, or with a key that the `minisign` program made, failed too.
+
 ## 0.6.0 (13/12/2026)
 
 Needs a Texzel server that has incoming webhooks for extensions and file output.

@@ -113,7 +113,8 @@ def _pick_params(opslimit: int, memlimit: int) -> tuple[int, int, int]:
 
 def _stream(password: bytes, salt: bytes, opslimit: int, memlimit: int) -> bytes:
     n, r, p = _pick_params(opslimit, memlimit)
-    return hashlib.scrypt(password, salt=salt, n=n, r=r, p=p, maxmem=max(128 * n * r * 2, 64 * 1024 * 1024), dklen=104)
+    maxmem = min(max(128 * n * r * 2, 64 * 1024 * 1024), 2**31 - 1)  # Python refuses a larger number. The default limits need a little over 1 GB
+    return hashlib.scrypt(password, salt=salt, n=n, r=r, p=p, maxmem=maxmem, dklen=104)
 
 
 SENSITIVE = (33554432, 1073741824)

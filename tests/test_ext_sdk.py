@@ -287,6 +287,14 @@ def test_package_is_the_same_bytes_twice_and_reads_back(tmp_path):
         package.read(bad.getvalue())
 
 
+def test_a_key_with_the_default_limits_can_be_made_and_opened(tmp_path):
+    secret, pub = tmp_path / "k.key", tmp_path / "k.pub"
+    key_id = signing.keygen(secret, pub, "a long passphrase")
+    assert signing.load_secret(secret, "a long passphrase")[0][::-1].hex().upper() == key_id
+    with pytest.raises(signing.SignatureError):
+        signing.load_secret(secret, "another passphrase")
+
+
 def test_minisign_sign_and_verify_and_a_moved_signature_fails(tmp_path):
     secret, pub = tmp_path / "k.key", tmp_path / "k.pub"
     signing.keygen(secret, pub, "pw", limits=(32768, 8 * 1024 * 1024))
