@@ -3774,6 +3774,26 @@
       ],
       "type": "object"
     },
+    "models.role_changed": {
+      "description": "The payload of `models.role_changed`.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "outside": {
+          "type": "boolean"
+        },
+        "role": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "outside",
+        "role"
+      ],
+      "type": "object"
+    },
     "obsidian.write_pending": {
       "description": "The payload of `obsidian.write_pending`.",
       "properties": {

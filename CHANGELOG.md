@@ -4,6 +4,12 @@ This project follows semantic versioning. A `0.x` version may still break betwee
 
 A new event type or a new optional manifest field is a minor change. A removed name in `texzel_ext.__all__`, a removed command or a manifest field that becomes required is a major change.
 
+## 0.8.0 (14/12/2026)
+
+Needs a Texzel server that lets the owner pick the speech model in Settings.
+
+* New: the event `models.role_changed`, with its schema, its scope row and a sample. The server sends it when the owner picks another model for a job such as `transcribe` or `summarise`. The payload has the `role`, the `label` of the model and `outside` (true when the model is not on the owner's own network). It never holds a key or an address.
+
 ## 0.7.0 (14/12/2026)
 
 Needs a Texzel server that has email to the owner and large files for extensions.

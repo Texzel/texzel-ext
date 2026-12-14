@@ -656,6 +656,18 @@
     },
     {
       "gate": null,
+      "guard": {},
+      "open": [
+        "label",
+        "outside"
+      ],
+      "own": false,
+      "types": [
+        "models.*"
+      ]
+    },
+    {
+      "gate": null,
       "guard": {
         "label": "devices:read"
       },
