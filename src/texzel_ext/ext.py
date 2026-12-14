@@ -175,6 +175,19 @@ class Ctx:
         return Files(self.api)
 
     @property
+    def mail(self):
+        """`ctx.mail.send(subject, text, markdown=None)`: send an email to the owner, and only to the owner (the `mail:send` data scope). See `texzel_ext.mail`."""
+        from .mail import Mail
+        return Mail(self.api)
+
+    @property
+    def transfer(self):
+        """`ctx.transfer(recording_id, request)`: the server streams the audio of a recording to a server that the owner approved (the `audio:read` data scope plus the host). The bytes never
+        enter the extension. Also `.info`, `.start`, `.status`, `.wait` and `.cancel`. See `texzel_ext.transfer`."""
+        from .transfer import Transfers
+        return Transfers(self.api)
+
+    @property
     def recordings(self):
         """`ctx.recordings.get(id)` and `ctx.recordings.markdown(id)`: one recording with its summary, tasks and transcript (the `transcript:read` permission)."""
         from .recordings import Recordings

@@ -124,8 +124,13 @@ def cmd_test(args) -> int:
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([*wheel_zips, str(root / "src"), str(root), os.environ.get("PYTHONPATH", "")])}
     r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, env=env)
     results["pytest"] = {"ok": r.returncode == 0, "output": (r.stdout + r.stderr)[-4000:]}
+    if wheel_zips and r.returncode != 0:  # a library that reads its own files from the disk fails here, so the author learns why before the owner does
+        results["wheels_note"] = (f"This test loads each wheel as a zip file, as Texzel does ({', '.join(Path(w).name for w in wheel_zips)}). A library that opens its own data files with open() "
+                                  "and a path cannot work from a zip file. Read them with importlib.resources, or choose another library.")
     if not args.json:
         print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-300:])
+        if results.get("wheels_note"):
+            print("W", results["wheels_note"])
     contract = _contract(root)
     results["contract"] = contract
     closed = _closed_run(root)

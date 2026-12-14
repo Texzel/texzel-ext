@@ -19,7 +19,11 @@ from .errors import BlockedHost, ExtError, NeedsSignIn, RateLimited, Refused, Sc
 from .ai import ROUTE as AI_ROUTE, SCOPE as AI_SCOPE
 from .fakeai import FakeAi
 from .fakefiles import FakeFiles
+from .faketransfer import FakeTransfer
+from .transfer import ROUTE as TRANSFER_ROUTE
 from .files import RENDER_ROUTE, ROUTE as FILES_ROUTE
+from .fakemail import FakeMail
+from .mail import ROUTE as MAIL_ROUTE
 from .ext import VAULT_MAX_BYTES, Ctx, Extension, Log, State, TaskConnector, health_of, vault_path_ok
 from .models import CalendarEntry, CalendarEvent, Decision, Event, Health, Item, Items, Link, Option, Task
 from .protocol import _check, action_schemas
@@ -172,6 +176,8 @@ class Harness:
         self.vault_set = True
         self.ai = FakeAi(self.manifest)  # the AI route of the server: no model is ever called
         self.files = FakeFiles(self.manifest)  # the file route of the server: nothing is written to a disk
+        self.mail = FakeMail(self.manifest)  # the mail route of the server: no mail is ever sent
+        self.transfer = FakeTransfer(self)  # the transfer routes of the server: no byte is sent
         self.last_idempotency_key = ""
         self._webhook_seen: set[str] = set()  # the messages that the fake server has taken, so a second copy is told apart
         self._state = State(state or {})
@@ -231,12 +237,18 @@ class Harness:
                 if request.url.path.startswith("/api/v1/vault/notes/"):
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self._vault_answer(request)
+                if request.url.path == MAIL_ROUTE:
+                    fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+                    return self.mail.respond(request)
                 if request.url.path == FILES_ROUTE:
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self.files.respond(request)
                 if request.url.path == RENDER_ROUTE:
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self.files.respond_render(request)
+                if request.url.path.startswith(TRANSFER_ROUTE + "/"):
+                    fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
+                    return self.transfer.respond(request)
                 if request.url.path == AI_ROUTE:
                     fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
                     return self.ai.respond(request)

@@ -40,6 +40,9 @@ ROUTES: list[tuple[str, str, str]] = [
     ("DELETE", r"/api/v1/vault/notes/.+", "vault:write"),
     ("POST", r"/api/v1/ext-ai/ask", "ai:ask"),  # opened by `permissions.ai`, not by a data scope. Use ctx.ai.ask.
     ("POST", r"/api/v1/ext-files/(offer|render)", "files:offer"),  # a file for the owner to download. Use ctx.files.offer and ctx.files.offer_pdf.
+    ("POST", r"/api/v1/ext-mail/send", "mail:send"),  # an email to the owner. Use ctx.mail.send.
+    ("GET", r"/api/v1/ext-transfer/.+", "audio:read"),  # the audio of a recording, streamed by the server to a host that the owner approved. Use ctx.transfer.
+    ("POST", r"/api/v1/ext-transfer/.+", "audio:read"),
     ("GET", r"/api/v1/workflows(/.*)?", "workflows:read"),
     ("GET", r"/api/v1/runs(/.*)?", "workflows:read"),
     ("POST", r"/api/v1/uploads(/.*)?", "uploads:write"),

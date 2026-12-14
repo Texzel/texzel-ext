@@ -1610,7 +1610,10 @@
       "description": "The payload of `extension.file_offered`.",
       "properties": {
         "expires_at": {
-          "type": "string"
+          "type": [
+            "null",
+            "string"
+          ]
         },
         "extension": {
           "type": "string"
@@ -1693,6 +1696,42 @@
       ],
       "type": "object"
     },
+    "extension.files_changed": {
+      "description": "The payload of `extension.files_changed`.",
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "files_per_day": {
+          "type": "integer"
+        },
+        "keep_days": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "string"
+        },
+        "space_bytes": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "extension",
+        "files_per_day",
+        "keep_days",
+        "level",
+        "space_bytes",
+        "version"
+      ],
+      "type": "object"
+    },
     "extension.installed": {
       "description": "The payload of `extension.installed`.",
       "properties": {
@@ -1737,6 +1776,170 @@
       ],
       "type": "object"
     },
+    "extension.mail_changed": {
+      "description": "The payload of `extension.mail_changed`.",
+      "properties": {
+        "change": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "per_day": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "extension",
+        "level",
+        "per_day",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.mail_dropped": {
+      "description": "The payload of `extension.mail_dropped`.",
+      "properties": {
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "mail_id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extension",
+        "level",
+        "mail_id",
+        "subject",
+        "version",
+        "why"
+      ],
+      "type": "object"
+    },
+    "extension.mail_failed": {
+      "description": "The payload of `extension.mail_failed`.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "mail_id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "tries": {
+          "type": "integer"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "extension",
+        "level",
+        "mail_id",
+        "message",
+        "subject",
+        "tries",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.mail_refused": {
+      "description": "The payload of `extension.mail_refused`.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "day": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "day",
+        "extension",
+        "level",
+        "message",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.mail_sent": {
+      "description": "The payload of `extension.mail_sent`.",
+      "properties": {
+        "day": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "mail_id": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "day",
+        "extension",
+        "level",
+        "mail_id",
+        "subject",
+        "version"
+      ],
+      "type": "object"
+    },
     "extension.notice": {
       "description": "The payload of `extension.notice`.",
       "properties": {
@@ -1762,6 +1965,134 @@
         "message",
         "title",
         "version"
+      ],
+      "type": "object"
+    },
+    "extension.repo_added": {
+      "description": "The payload of `extension.repo_added`.",
+      "properties": {
+        "extensions": {
+          "type": "integer"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "extensions",
+        "fingerprint",
+        "host",
+        "name",
+        "repo"
+      ],
+      "type": "object"
+    },
+    "extension.repo_back": {
+      "description": "The payload of `extension.repo_back`.",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "name",
+        "repo"
+      ],
+      "type": "object"
+    },
+    "extension.repo_key_changed": {
+      "description": "The payload of `extension.repo_key_changed`.",
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "new_fingerprint": {
+          "type": "string"
+        },
+        "old_fingerprint": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "accepted",
+        "host",
+        "name",
+        "new_fingerprint",
+        "old_fingerprint",
+        "repo"
+      ],
+      "type": "object"
+    },
+    "extension.repo_removed": {
+      "description": "The payload of `extension.repo_removed`.",
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "name",
+        "repo"
+      ],
+      "type": "object"
+    },
+    "extension.repo_unreachable": {
+      "description": "The payload of `extension.repo_unreachable`.",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "since": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "host",
+        "name",
+        "repo",
+        "since"
       ],
       "type": "object"
     },
@@ -1871,6 +2202,88 @@
         "schedule",
         "scheduled_for",
         "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.transfer_changed": {
+      "description": "The payload of `extension.transfer_changed`.",
+      "properties": {
+        "bytes_per_day": {
+          "type": "integer"
+        },
+        "change": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes_per_day",
+        "change",
+        "extension",
+        "level",
+        "version"
+      ],
+      "type": "object"
+    },
+    "extension.transfer_ended": {
+      "description": "The payload of `extension.transfer_ended`.",
+      "properties": {
+        "bytes": {
+          "type": "integer"
+        },
+        "day": {
+          "type": "string"
+        },
+        "extension": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "transfer_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "day",
+        "extension",
+        "host",
+        "level",
+        "recording_id",
+        "state",
+        "total",
+        "transfer_id",
         "version"
       ],
       "type": "object"
@@ -3019,6 +3432,78 @@
         "wait_s": {}
       },
       "required": [],
+      "type": "object"
+    },
+    "mail.settings_changed": {
+      "description": "The payload of `mail.settings_changed`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "encryption": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "password_changed": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "actor",
+        "encryption",
+        "host",
+        "password_changed",
+        "port"
+      ],
+      "type": "object"
+    },
+    "mail.test_failed": {
+      "description": "The payload of `mail.test_failed`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "encryption": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "code",
+        "encryption",
+        "host"
+      ],
+      "type": "object"
+    },
+    "mail.test_sent": {
+      "description": "The payload of `mail.test_sent`.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "encryption": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "encryption",
+        "host"
+      ],
       "type": "object"
     },
     "matching.changed": {

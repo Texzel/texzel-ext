@@ -22,6 +22,7 @@
       "workflows:read": "safe",
       "uploads:write": "safe",
       "files:offer": "safe",
+      "mail:send": "moderate",
       "unconfirmed_tasks": "safe",
       "network": "safe",
       "devices:read": "safe",
@@ -404,7 +405,7 @@
           "description": "The API scopes of the extension's token.",
           "type": "array",
           "uniqueItems": true,
-          "items": {"enum": ["recordings:read", "transcript:read", "audio:read", "recordings:write", "tasks:read", "tasks:write", "events:read", "instruction:read", "calendar:read", "calendar:write", "vault:write", "workflows:read", "uploads:write", "files:offer", "devices:read", "images:read", "images:write", "appdata:read"]}
+          "items": {"enum": ["recordings:read", "transcript:read", "audio:read", "recordings:write", "tasks:read", "tasks:write", "events:read", "instruction:read", "calendar:read", "calendar:write", "vault:write", "workflows:read", "uploads:write", "files:offer", "mail:send", "devices:read", "images:read", "images:write", "appdata:read"]}
         },
         "network": {
           "description": "Code extensions only. The exact host names the extension may connect to, each as a plain host name or as {host, sends, why}. No wildcards, no IP addresses, no ports. {settings.<name>} stands for the host of a url setting that the owner types, for a service the owner hosts.",

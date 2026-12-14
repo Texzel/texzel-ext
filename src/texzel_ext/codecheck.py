@@ -141,8 +141,8 @@ def check(root: Path, manifest: dict | None = None) -> list[Problem]:
             out.append(Problem("handler_undeclared", f"/webhooks/{u.name}", f"{loc} answers the webhook {u.name}, which the manifest does not declare.", f"Add {u.name} to webhooks."))
         elif u.kind == "credentials":
             out.append(Problem("scan_undeclared", "/permissions/credentials", f"{loc} {u.what}", "Add credentials.direct to permissions, or remove the use."))
-    out.extend(p for p in res.problems() if p.code in ("scan_unreadable", "scan_too_big") or p.level == "warning")
-    if not res.ok and any(p.code in ("scan_unreadable", "scan_too_big") for p in out):
+    out.extend(p for p in res.problems() if p.code in ("scan_unreadable", "scan_too_big", "scan_wheel_compiled") or p.level == "warning")
+    if not res.ok and any(p.code in ("scan_unreadable", "scan_too_big", "scan_wheel_compiled") for p in out):
         return out  # code that Texzel cannot read is not imported either
     try:
         ext = import_entry(root, man["entry"])

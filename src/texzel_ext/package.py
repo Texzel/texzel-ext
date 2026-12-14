@@ -63,6 +63,7 @@ class WheelPlan:
 
     keep: list[Path] = field(default_factory=list)
     skipped: list[tuple[str, str]] = field(default_factory=list)  # (file name, why)
+    swapped: list[tuple[str, str]] = field(default_factory=list)  # (a compiled wheel that was left out, the pure Python wheel of the same version that took its place)
 
     def lines(self) -> list[str]:
         out = [f"Wheels in the package ({len(self.keep)}):"]
@@ -70,6 +71,9 @@ class WheelPlan:
         if self.skipped:
             out.append(f"Left out, because the SDK supplies them ({len(self.skipped)}):")
             out += [f"  {n}  {why}" for n, why in self.skipped]
+        if self.swapped:
+            out.append(f"Pure Python wheel used in place of a compiled one ({len(self.swapped)}):")
+            out += [f"  {new}  instead of {old}" for old, new in self.swapped]
         return out
 
 
@@ -79,10 +83,29 @@ def _wheel_dist(path: Path) -> tuple[str, str]:
     return re.sub(r"[-_.]+", "-", parts[0]).lower(), parts[1] if len(parts) > 1 else ""
 
 
+def _pure_twin(key: tuple[str, str], stage: Path, run, pip: list[str]) -> Path | None:
+    """The pure Python wheel (`py3-none-any`) that PyPI publishes for the same library and version, or None. A library with an optional compiled part often publishes one next to
+    its compiled wheels, and `pip download` picks the compiled one first. Only a wheel of the same name and version with no compiled file and no platform tag is taken."""
+    from . import scan
+    name, version = key
+    if not version:
+        return None
+    try:
+        run([*pip, "download", "--no-deps", "--only-binary=:all:", "--abi", "none", "--platform", "any", "--python-version", PYTHONS[0], "-d", str(stage), f"{name}=={version}"],
+            check=True, capture_output=True, text=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for p in sorted(stage.glob("*.whl")):
+        if _wheel_dist(p) == key and not scan.wheel_compiled(p.name, p.read_bytes()):
+            return p
+    return None
+
+
 def fetch_wheels(requirements: list[str], dest: Path, *, run=subprocess.run, pip: list[str] | None = None) -> WheelPlan:
     """Download the wheels of the requirements and of their dependencies, for Python 3.12 and 3.13 on both machine types, and say what goes in the package.
     A wheel is left out when the SDK or one of its dependencies already supplies a top level name of it (it would replace the supplied one). A wheel with compiled
-    code stops the build, because Texzel does not load it. Needs the network, so it is a separate step. `run` and `pip` are for tests."""
+    code is replaced by the pure Python wheel (`py3-none-any`) of the same library and version when PyPI publishes one. When it does not, the build stops, because Texzel
+    does not load compiled code and never uses the pure part of a compiled wheel. Needs the network, so it is a separate step. `run` and `pip` are for tests."""
     from . import scan
     pip = pip or [sys.executable, "-m", "pip"]
     dest = Path(dest)
@@ -111,7 +134,8 @@ def fetch_wheels(requirements: list[str], dest: Path, *, run=subprocess.run, pip
             raise PackageError("These libraries need a different version for Python 3.12 and 3.13: " + ", ".join(f"{n} ({', '.join(sorted(v))})" for n, v in sorted(mixed.items()))
                                + ". Pin one version of each in the requirements.")
         plan = WheelPlan()
-        refused = []
+        refused: list[str] = []
+        twins: dict[tuple[str, str], Path | None] = {}  # one try for each library: the pure wheel that PyPI may publish next to the compiled ones
         for fname, p in sorted(found.items()):
             data = p.read_bytes()
             tops = scan.wheel_import_names(data)
@@ -119,12 +143,22 @@ def fetch_wheels(requirements: list[str], dest: Path, *, run=subprocess.run, pip
             if supplied:
                 plan.skipped.append((fname, f"supplies {', '.join(supplied)}"))
                 continue
-            if scan.wheel_compiled(fname, data):
-                refused.append(fname)
+            compiled = scan.wheel_compiled(fname, data)
+            if compiled:
+                key = _wheel_dist(p)
+                if key not in twins:
+                    twins[key] = _pure_twin(key, Path(tmp) / f"twin-{len(twins)}", run, pip)
+                twin = twins[key]
+                if twin is None:
+                    refused.append(f"{fname}: {scan.compiled_wheel_text(fname, compiled)}")
+                else:
+                    plan.swapped.append((fname, twin.name))
+                    plan.keep.append(twin)
                 continue
             plan.keep.append(p)
         if refused:
-            raise PackageError("; ".join(f"{n}: {scan.COMPILED_WHEEL_MESSAGE}" for n in refused))
+            raise PackageError("; ".join(refused))
+        plan.keep = sorted({q.name: q for q in plan.keep}.values(), key=lambda q: q.name)  # one file for each name
         for i, p in enumerate(plan.keep):
             shutil.copyfile(p, dest / p.name)
             plan.keep[i] = dest / p.name

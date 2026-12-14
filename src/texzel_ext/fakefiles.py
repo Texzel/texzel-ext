@@ -6,7 +6,9 @@ h.fire("recording.processed", recording_id="r1")
 h.files.offered                      # the files the extension gave: name, type, size, recording_id, note, data
 h.files.last.name                    # "Standup notes.md"
 h.files.fail("full")                 # the next call fails: not_allowed, too_big, type_not_allowed, bad_content, too_many, full
-h.files.files_per_day = 3            # the daily limit (20 on a server)
+h.files.files_per_day = 3            # the daily limit (20 on a server, until the owner changes it). 0 means no limit
+h.files.space_bytes = 1_000          # the space for the extension (200 MB on a server). 0 means no limit
+h.files.keep_days = 0                # days to keep a file (30 on a server). 0: the file stays until the owner deletes it, and expires_at is None
 h.files.recordings = {"r1"}          # the recordings the extension may read (any recording, when this is None)
 h.files.next_day()                   # the day changes, and the count starts again
 ```
@@ -24,6 +26,7 @@ from dataclasses import dataclass
 import httpx
 
 from . import files as lib
+from . import limits
 from .errors import ExtError, FileBadContent, FileTooBig, FileTypeNotAllowed
 
 __all__ = ["FakeFile", "FakeFiles"]
@@ -56,8 +59,8 @@ class FakeFiles:
     def __init__(self, manifest: dict):
         self.manifest = manifest
         self.offered: list[FakeFile] = []
-        self.files_per_day = lib.FILES_PER_DAY
-        self.space_bytes = lib.SPACE_BYTES
+        self.files_per_day = lib.DEFAULT_FILES_PER_DAY
+        self.space_bytes = lib.DEFAULT_SPACE_BYTES
         self.keep_days = lib.KEEP_DEFAULT_DAYS
         self.recordings: set[str] | None = None  # None: any recording that a read scope of the manifest opens
         self._today = 0
@@ -128,14 +131,14 @@ class FakeFiles:
             return httpx.Response(422, json={"error": "bad_request", "message": e.message})
         if rec is not None and not self._may_read(rec):
             return httpx.Response(403, json={"error": "recording_not_allowed", "message": "This extension may not read that recording."})
-        if self._today >= self.files_per_day:
+        if self.files_per_day and self._today >= self.files_per_day:  # 0 is no limit
             status, payload = _FAILS["too_many"]
             return httpx.Response(status, json=payload)
-        if sum(f.size for f in self.offered) + prep.size > self.space_bytes:
+        if self.space_bytes and sum(f.size for f in self.offered) + prep.size > self.space_bytes:
             status, payload = _FAILS["full"]
             return httpx.Response(status, json=payload)
         fid = f"fake-file-{len(self.offered) + 1}"
         self.offered.append(FakeFile(fid, prep.label, prep.ending, prep.content_type, prep.size, rec, note, raw))
         self._today += 1
         return httpx.Response(200, json={"id": fid, "name": prep.label, "content_type": prep.content_type, "size": prep.size, "recording_id": rec,
-                                         "expires_at": (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=self.keep_days)).isoformat()})
+                                         "expires_at": None if self.keep_days == 0 else limits.ends_at(dt.datetime.now(dt.timezone.utc), self.keep_days).isoformat()})

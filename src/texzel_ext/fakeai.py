@@ -7,7 +7,8 @@ h.ai.answers("one", "two")                         # the next calls get these, i
 h.ai.answer({"names": ["Ada"]})                    # data, for a call with schema=
 h.ai.fail("model_off")                             # the next call fails: not_allowed, limit, model_off, timeout, bad_answer
 h.ai.calls                                         # what the extension asked: prompt, system, schema, max_tokens
-h.ai.requests_per_day = 3                          # the owner's daily limit (the manifest's number, or 20)
+h.ai.requests_per_day = 3                          # the owner's daily limit (the manifest's number, or 20). 0 means no limit
+h.ai.tokens_per_day = 0                            # the owner's daily limit of tokens. 0 means no limit
 h.ai.next_day()                                    # the day changes, and the counters start again
 ```
 
@@ -107,7 +108,7 @@ class FakeAi:
         if self.paused:
             return _reply("paused")
         want = estimate_tokens(prompt + system) + max_tokens
-        if self.used_requests >= self.requests_per_day or self.used_tokens + want > self.tokens_per_day:
+        if (self.requests_per_day and self.used_requests >= self.requests_per_day) or (self.tokens_per_day and self.used_tokens + want > self.tokens_per_day):  # 0 is no limit
             status, payload = _FAILS["limit"]
             return httpx.Response(status, json=payload, headers={"x-texzel-limit": "daily"})
         if self._queue:

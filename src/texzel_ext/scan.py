@@ -202,6 +202,9 @@ class ScanResult:
                 continue
             out.append(mf.Problem("scan_schedule_missing", f"/schedules/{f.name}", f"The manifest declares the schedule {f.name}, and no code answers it.", f'Add a function with @ext.schedule("{f.name}"), or remove the schedule.'))
         for f in self.unreadable:
+            if f.kind == "wheel_compiled":  # the author needs another library, not a pull request: the text names the library and the ways out
+                out.append(mf.Problem("scan_wheel_compiled", f"/{f.file}", f.what, "Bundle a pure Python wheel (py3-none-any) of this library, or remove it."))
+                continue
             out.append(mf.Problem("scan_unreadable", f"/{f.file}", f"{UNREADABLE_MESSAGE} {f.where()}: {f.what}. {WAY_FORWARD}", "Remove that code, or open the pull request."))
         if notes:
             for n in self.notes:
@@ -366,6 +369,11 @@ class _Reader:
                 self.use("ai", "ai", line, "uses ctx.ai, which needs permissions.ai.")
             elif node.attr == "files":
                 self.use("scope", "files:offer", line, "uses ctx.files, which needs files:offer.")
+            elif node.attr == "mail":
+                self.use("scope", "mail:send", line, "uses ctx.mail, which needs mail:send.")
+            elif node.attr == "transfer":
+                self.use("scope", "audio:read", line, "uses ctx.transfer, which needs audio:read.")
+                self.use("transfer", "transfer", line, "uses ctx.transfer.")
 
     def read_name(self, node: ast.Name, line: int) -> None:
         if node.id == "__builtins__":
@@ -1195,6 +1203,25 @@ def wheel_compiled(name: str, data: bytes) -> list[str]:
     return found
 
 
+WHEEL_ADVICE = ("What you can do: use a pure Python wheel of this library (the file name ends in py3-none-any.whl), or leave the library out and write that part yourself, "
+                "or ask a web service to do the work with ctx.http. If the library has an optional compiled part and also publishes a pure Python wheel, bundle the pure one. "
+                "{product} never uses the pure part of a compiled wheel, because it cannot tell which part Python will load.")
+
+
+def wheel_library(name: str) -> str:
+    """The library of a wheel file name, as `name version` (the part of the file name before the tags)."""
+    parts = name.rsplit("/", 1)[-1].removesuffix(".whl").split("-")
+    return f"{parts[0]} {parts[1]}" if len(parts) > 1 else parts[0]
+
+
+def compiled_wheel_text(name: str, found: list[str], product: str = "Texzel") -> str:
+    """The plain refusal for a wheel with compiled code: the fixed sentence, the library, what was found and what the author can do. The server and `texzel ext validate` use this one text."""
+    found = sorted(found, key=lambda s: s.startswith("the wheel tag"))  # a file in the wheel first: it is what the author can look at
+    first = found[0] if found else "compiled code"
+    more = f" and {len(found) - 1} more" if len(found) > 1 else ""
+    return f"{COMPILED_WHEEL_MESSAGE.replace('Texzel', product)} Library: {wheel_library(name)}. File: {name.rsplit('/', 1)[-1]}. Found: {first}{more}. {WHEEL_ADVICE.format(product=product)}"
+
+
 def _read_source(file: str, text: str, uses: list[Finding], notes: list[Finding], bad: list[Finding], env: _Env | None = None) -> None:
     try:
         tree = ast.parse(text, filename=file)
@@ -1249,7 +1276,7 @@ def scan(files: dict[str, bytes], manifest: dict, *, known_wheels: Collection[st
                 bad.append(Finding("startup_file", "startup_file", n, 0, f"has the file {s}, which Python runs at start"))
             compiled = wheel_compiled(n, b)
             if compiled:
-                bad.append(Finding("wheel_compiled", "wheel_compiled", n, 0, f"{COMPILED_WHEEL_MESSAGE} ({compiled[0]})"))
+                bad.append(Finding("wheel_compiled", "wheel_compiled", n, 0, compiled_wheel_text(n, compiled)))
             shipped |= tops - set(clash) - set(supplied)
     if len(own) > MAX_FILES or sum(len(b) for b in own.values()) > MAX_OWN_BYTES:
         result.too_big = True
@@ -1351,6 +1378,8 @@ def _finish(result: ScanResult, manifest: dict) -> ScanResult:
     if perms.get("network_any") or setting_hosts:  # a computed host is what the manifest already says
         result.notes = [n for n in result.notes if n.kind != "host_unknown"]
     result.notes += _unused(result, manifest, declared_hosts)
+    if manifest.get("kind") == "code" and any(u.kind == "transfer" for u in result.uses) and not (declared_hosts or setting_hosts or perms.get("network_any")):
+        result.notes.append(Finding("transfer_no_host", "transfer", "", 0, "The code uses ctx.transfer, and the manifest lists no host in permissions.network. A transfer goes only to a host that the owner approved, so none can work."))
     derived = {"kind": manifest.get("kind"), "permissions": {"data": result.scopes, "network": result.hosts, **({"notices": True} if any(u.kind == "notices" for u in result.uses) else {}),
                                                               **({"ai": True} if any(u.kind == "ai" for u in result.uses) else {}),
                                                               **({"credentials": {"direct": []}} if result.credentials else {})},
@@ -1385,4 +1414,6 @@ def _unused(result: ScanResult, manifest: dict, declared_hosts: set[str]) -> lis
         add("vault:write", "vault:write")
     if "files:offer" in (perms.get("data") or []) and "files:offer" not in result.scopes:
         add("files:offer", "files:offer")
+    if "mail:send" in (perms.get("data") or []) and "mail:send" not in result.scopes:
+        add("mail:send", "mail:send")
     return out

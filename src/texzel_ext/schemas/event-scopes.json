@@ -1044,6 +1044,7 @@
       "guard": {
         "message": "owner",
         "name": "recordings:read",
+        "subject": "owner",
         "text": "owner",
         "title": "owner"
       },
@@ -1051,18 +1052,38 @@
         "calls",
         "catch_up",
         "cron",
+        "day",
         "file_id",
         "host",
+        "mail_id",
         "manual",
+        "per_day",
         "previous",
         "schedule",
         "scheduled_for",
+        "transfer_id",
+        "tries",
         "webhook",
         "why"
       ],
       "own": true,
       "types": [
         "extension.*"
+      ]
+    },
+    {
+      "gate": null,
+      "guard": {
+        "host": "owner"
+      },
+      "open": [
+        "encryption",
+        "password_changed",
+        "port"
+      ],
+      "own": false,
+      "types": [
+        "mail.*"
       ]
     }
   ]

@@ -8,8 +8,8 @@ def on_processed(ctx, event):
 ```
 
 The extension never sees a key, an address or a model name, and it cannot pick a provider. There are no tools, no files and no streaming. The prompt goes to the model
-alone: it holds nothing of the owner's own chats, prompts or instructions. The server counts each call against a daily limit that the owner sets, and it stops a call that
-the owner's data level does not allow. The limits below are the same on the server and in the test harness.
+alone: it holds nothing of the owner's own chats, prompts or instructions. The server counts each call against a daily limit that the owner sets (the owner may set none: 0 means no limit), and it stops a call
+that the owner's data level does not allow. The limits below are the same on the server and in the test harness.
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ from .errors import AiBadAnswer, AiLimitReached, AiModelOff, AiNotAllowed, AiTim
 
 __all__ = ["Ai", "check_request", "check_schema", "default_tokens", "estimate_tokens"]
 
-# The defaults and the hard tops. The owner changes the daily limits on the extension's page, never above the tops.
+# The defaults, and the tops for what a manifest ASKS for. The owner changes the daily limits on the extension's page with no top, and 0 there means no limit (`texzel_ext.limits`).
 DEFAULT_REQUESTS = 20
 DEFAULT_TOKENS = 40_000
-MAX_REQUESTS = 500
-MAX_TOKENS = 1_000_000
+MAX_ASKED_REQUESTS = 500  # the most that `permissions.ai_requests_per_day` may ask for. It is never 0
+MAX_ASKED_TOKENS = 1_000_000  # the tokens that go with that many requests
 MAX_PROMPT_CHARS = 20_000
 MAX_SYSTEM_CHARS = 4_000
 MAX_SCHEMA_CHARS = 8_000
@@ -52,8 +52,9 @@ def estimate_tokens(text: str) -> int:
 
 
 def default_tokens(requests: int) -> int:
-    """The daily token limit that goes with a number of requests: 2,000 for each request, never under the default and never over the top."""
-    return min(MAX_TOKENS, max(DEFAULT_TOKENS, requests * 2000))
+    """The daily token limit that goes with a number of requests that a manifest asked for: 2,000 for each request, never under the default and never over `MAX_ASKED_TOKENS`.
+    A new extension starts at this number. The owner may set another, or none (0)."""
+    return min(MAX_ASKED_TOKENS, max(DEFAULT_TOKENS, requests * 2000))
 
 
 def check_schema(schema: Any) -> None:

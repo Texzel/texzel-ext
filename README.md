@@ -21,7 +21,7 @@ texzel-ext writes a working extension project for you and checks your code again
 Python 3.12 or 3.13. The package declares `requires-python = ">=3.12,<3.14"`, so pip refuses Python 3.14. Install from the GitHub release tags, because neither package is on PyPI yet. texzel-ext needs texzel-proto (the device protocol), so name both:
 
 ```
-pip install "texzel-proto @ git+https://github.com/Texzel/texzel-proto.git@v1.0.1" "texzel-ext @ git+https://github.com/Texzel/texzel-ext.git@v0.6.1"
+pip install "texzel-proto @ git+https://github.com/Texzel/texzel-proto.git@v1.0.1" "texzel-ext @ git+https://github.com/Texzel/texzel-ext.git@v0.7.0"
 ```
 
 Make a task connector, test it and package it:
@@ -294,6 +294,8 @@ The errors mean:
 * `Changed`: you raise it in a task connector's `update` when the item changed at the service. Texzel then reads the item again, applies its sync rules and writes once more.
 * `StateFull`: `ctx.state.set` raises it when the extension's saved state would pass 10 MB. The new value is not stored.
 
+`ctx.transfer(recording_id, request)` asks the server to send the audio of a recording to a host that the owner approved (a backup to WebDAV or S3). The bytes never enter the extension. The request is data: `method` (`PUT` or `POST`), `url`, a few `headers`, a `body` and an optional `range`. The owner approves it with `audio:read` and the host, and nothing else. It follows the same host rules as `ctx.http`, never follows a redirect, and stops within 3 seconds when the owner turns the extension off. The result has `state`, `status`, a short `answer`, `bytes_sent` and `reason`, and a `phase` (`preparing` while the server makes the file of a long recording, then `sending`). A start has a `key` (the SDK makes one) so that a repeated start never uploads twice, and `info` raises `TransferBusy` with `after` while the file is not ready. The owner sets the bytes for each day: any whole number from 0, and 0 means no limit. In tests, use `h.transfer`.
+
 A health check and a list of choices look like this. The first is from the generated tasks project. The second is from `tests/fixtures/tinytodo` (a sample project in this repository), whose manifest sets `options: true` on its `list` setting.
 
 ```python
@@ -417,7 +419,7 @@ note = ctx.recordings.markdown(recording_id)   # needs transcript:read in permis
 
 **Bundle any other library from PyPI.** Run `texzel ext package --wheels feedparser`. The command downloads the wheel and the wheels it needs, for Python 3.12 and 3.13 on `x86_64` and `aarch64`. It prints the full list and leaves out what the SDK supplies. Then `import feedparser` in your code, and `texzel ext test` loads the wheel as a zip file, as the runtime does. These rules hold:
 
-* The library must be pure Python. A wheel with a `.so`, `.pyd`, `.dll` or `.dylib` file, or with a platform tag, is refused with "This library has compiled code, which Texzel does not load." (Python does not import compiled files from a zip.) Word files, spreadsheets with formulas and images need a call to the server instead.
+* The library must be pure Python. A wheel with a `.so`, `.pyd`, `.dll` or `.dylib` file, or with a platform tag, is refused with "This library has compiled code, which Texzel does not load." (Python does not import compiled files from a zip.) The message names the library and the file that was found. A wheel that has an optional compiled part and a pure Python fallback inside is refused too, because the tag says platform wheel and Texzel never tries the pure part. `texzel ext package --wheels` uses the `py3-none-any` wheel of the same library and version in its place when PyPI publishes one (it prints the swap), and stops when it does not. Word files, spreadsheets with formulas and images need a call to the server instead.
 * The wheel must be the file that PyPI publishes for that name and version. Texzel does not read what is inside a library, so the owner sees the list of libraries before install.
 * A wheel may not ship a top level name that the SDK or its dependencies supply (`dateutil`, `idna`, `typing_extensions` and the like). It would replace the supplied one.
 * Fetch with `ctx.http`, then give the bytes to the library. A library that makes its own connection does not get the sign in of the extension.

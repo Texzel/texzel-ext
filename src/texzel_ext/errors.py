@@ -121,10 +121,65 @@ class FileFull(Refused):
     """The extension uses all of its space for files. Files go away after a time, and the owner can delete them."""
 
 
+class MailNotAllowed(Refused):
+    """`ctx.mail.send` was refused: the manifest has no `mail:send` in `permissions.data`, or the owner paused email for this extension."""
+
+
+class MailNotSetUp(TryAgain):
+    """The owner has not set up email on the server (or turned it off). Try again later."""
+
+
+class MailLimitReached(RateLimited):
+    """The extension sent as many mails today as the owner allows. `resets_at` is when the next day starts, in the owner's time zone (ISO 8601 with offset). `after` counts the seconds."""
+
+    def __init__(self, message: str = "", after: int = 3600, resets_at: str = ""):
+        super().__init__(message or "This extension sent as many mails today as the owner allows.", after=after)
+        self.resets_at = str(resets_at)
+
+
+class MailTooBig(Refused):
+    """The subject, the text or the markdown is over its limit (see `texzel_ext.mail`)."""
+
+
+class MailDataLevel(TryAgain):
+    """The owner's setting "Where your data can go" does not allow email to the mail server of the owner now. The owner can change it."""
+
+
+class MailTryAgain(TryAgain):
+    """Too many mails of this extension are waiting, or the server was busy. Try again later."""
+
+
+class TransferNotAllowed(Refused):
+    """`ctx.transfer` was refused: no `audio:read` in the manifest, a recording that the extension may not read (in Trash, purged, held, blocked or with no audio), a host that the owner did
+    not approve, the data level of the owner, or the owner paused or removed it. Do not retry."""
+
+
+class TransferBadRequest(Refused):
+    """The request is not valid: the method, the address (user info, a space, a host that is not a name), a header that may not be set, the body or the range."""
+
+
+class TransferBusy(TryAgain):
+    """Too many transfers run now for this extension or for the server, or the server is still preparing the audio of a long recording (`ctx.transfer.info`). Try again after `after` seconds."""
+
+    def __init__(self, message: str = "", after: int = 5):
+        super().__init__(message)
+        self.after = int(after)
+
+
+class TransferLimitReached(RateLimited):
+    """The daily total of bytes is used. `resets_at` is when the next day starts, in the owner's time zone (ISO 8601 with offset). `after` counts the seconds."""
+
+    def __init__(self, message: str = "", after: int = 3600, resets_at: str = ""):
+        super().__init__(message or "The daily limit for transfers is used up.", after=after)
+        self.resets_at = str(resets_at)
+
+
 # The WP-N3 error kinds (build contract H5).
 KINDS = {"TryAgain": "transient", "RateLimited": "rate_limited", "NeedsSignIn": "auth", "Refused": "invalid", "Timeout": "timeout", "Changed": "conflict", "StateFull": "invalid",
          "AiNotAllowed": "invalid", "AiTooLong": "invalid", "AiLimitReached": "rate_limited", "AiModelOff": "transient", "AiTimeout": "timeout", "AiBadAnswer": "transient",
-         "FileNotAllowed": "invalid", "FileTooBig": "invalid", "FileTypeNotAllowed": "invalid", "FileBadContent": "invalid", "FileLimitReached": "rate_limited", "FileFull": "invalid"}
+         "FileNotAllowed": "invalid", "FileTooBig": "invalid", "FileTypeNotAllowed": "invalid", "FileBadContent": "invalid", "FileLimitReached": "rate_limited", "FileFull": "invalid",
+         "MailNotAllowed": "invalid", "MailNotSetUp": "transient", "MailLimitReached": "rate_limited", "MailTooBig": "invalid", "MailDataLevel": "transient", "MailTryAgain": "transient",
+         "TransferNotAllowed": "invalid", "TransferBadRequest": "invalid", "TransferBusy": "transient", "TransferLimitReached": "rate_limited"}
 
 
 class NoticeNotAllowed(AssertionError):

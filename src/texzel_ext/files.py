@@ -21,8 +21,9 @@ list, read or change a file once it is offered, and it cannot see the files of a
 **What the name is.** The name is only a label for the owner. Texzel cleans it (path parts, control and direction characters, names that Windows reserves, and every dot but the last
 one, so `report.exe.pdf` becomes `report_exe.pdf`) and never uses it as a path on disk. The type served to the owner comes from Texzel's own list, never from the extension.
 
-**Limits.** 20 MB for a file. 20 files for each day of the owner's time zone. 200 MB of space for each extension. A file goes away after 30 days; the owner can change this for each
-extension, from 1 to 365 days. The limits are the same on the server and in the test harness.
+**Limits.** 20 MB for a file (this one is fixed: the server holds a file in memory while it checks it). A new extension starts with 20 files for each day of the owner's time zone, 200 MB
+of space, and 30 days to keep a file. The owner changes each of these three for each extension, with no top, and 0 means no limit (0 days: the file stays until the owner deletes it, and
+`expires_at` is then `None`). The limits are the same on the server and in the test harness.
 """
 
 from __future__ import annotations
@@ -48,11 +49,10 @@ SCOPE = "files:offer"
 MAX_BYTES = 20 * 1024 * 1024
 MAX_STEM = 100  # characters of the name before the ending
 MAX_NOTE = 300
-FILES_PER_DAY = 20
-SPACE_BYTES = 200 * 1024 * 1024  # for each extension, all its files together
+# The defaults for a new extension. The owner changes each of them for each extension: no top, and 0 means no limit (for the days, 0 means that files are kept until the owner deletes them).
+DEFAULT_FILES_PER_DAY = 20
+DEFAULT_SPACE_BYTES = 200 * 1024 * 1024  # for each extension, all its files together
 KEEP_DEFAULT_DAYS = 30
-KEEP_MIN_DAYS = 1
-KEEP_MAX_DAYS = 365  # the hard top: the owner cannot set more
 
 # An Office file is read as a list only (never unpacked): at most this many parts, and this much declared size.
 OFFICE_MAX_PARTS = 2000
@@ -119,7 +119,7 @@ class Offered:
     name: str
     content_type: str
     size: int
-    expires_at: str
+    expires_at: str | None  # None when the owner keeps the files of this extension until the owner deletes them
     recording_id: str | None = None
 
 
@@ -416,7 +416,7 @@ class Files:
 def _offered(r) -> Offered:
     try:
         j = r.json()
-        return Offered(str(j["id"]), str(j["name"]), str(j["content_type"]), int(j["size"]), str(j["expires_at"]), j.get("recording_id"))
+        return Offered(str(j["id"]), str(j["name"]), str(j["content_type"]), int(j["size"]), None if j.get("expires_at") is None else str(j["expires_at"]), j.get("recording_id"))
     except (ValueError, KeyError, TypeError) as e:
         raise TryAgain("The server sent an answer that Texzel could not read.") from e
 

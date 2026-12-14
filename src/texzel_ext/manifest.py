@@ -141,6 +141,9 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
     if "files:offer" in (perms.get("data") or []) and kind in ("no-code", "remote"):  # files are offered with ctx.files, so only code can
         kind_name = {"no-code": "A no-code", "remote": "A remote"}[kind]
         out.append(Problem("kind_field", "/permissions/data", f"{kind_name} extension cannot have files:offer.", "Remove files:offer from permissions.data."))
+    if "mail:send" in (perms.get("data") or []) and kind in ("no-code", "remote"):  # mail is sent with ctx.mail, so only code can
+        kind_name = {"no-code": "A no-code", "remote": "A remote"}[kind]
+        out.append(Problem("kind_field", "/permissions/data", f"{kind_name} extension cannot have mail:send.", "Remove mail:send from permissions.data."))
     kind_reported = any(p.code == "kind_field" for p in out)
     source_needed = False
     for err in sorted(_validator().iter_errors(manifest), key=lambda e: (list(map(str, e.absolute_path)), e.message)):

@@ -53,6 +53,22 @@ def effective_sends(manifest: dict, host: str) -> set[str]:
     return set()
 
 
+def may_send(manifest: dict, host: str, scope: str, approved: tuple[str, ...] | set[str] = ()) -> bool:
+    """May data of this `scope` go to `host`, by what the author stated and the owner saw. A host named in `permissions.network` follows its `sends` list (no list: any scope the
+    extension reads). A host that the owner typed (`approved`) follows the items of the form `{settings.x}`. `network_any` has no list. The server uses this for `ctx.transfer`, which
+    sends audio: a host that the author did not name for `audio:read` never gets it, even when it is in the list for other data."""
+    perms = manifest.get("permissions") if isinstance(manifest.get("permissions"), dict) else {}
+    host = host.lower().rstrip(".")
+    if perms.get("network_any"):
+        return True
+    for item in network_items(manifest):
+        name = item["host"].lower()
+        if name == host or (_SETTING_HOST.match(item["host"]) and host in {a.lower() for a in approved}):
+            if scope in (set(item["sends"]) if item["sends"] is not None else set(perms.get("data") or [])):
+                return True
+    return False
+
+
 def rows(manifest: dict) -> list[tuple[str, str]]:
     """Every rule that applies to the manifest, as (permission, level). `level()` is the highest of them."""
     t = table()
@@ -124,12 +140,12 @@ def compare(a: str, b: str) -> int:
 
 def ai_requests(manifest: dict) -> int:
     """The daily number of AI requests that a manifest asks for (`permissions.ai_requests_per_day`, or the default when it says nothing). 0 when it does not use the AI model."""
-    from .ai import DEFAULT_REQUESTS, MAX_REQUESTS
+    from .ai import DEFAULT_REQUESTS, MAX_ASKED_REQUESTS
     perms = manifest.get("permissions") if isinstance(manifest.get("permissions"), dict) else {}
     if not perms.get("ai"):
         return 0
     n = perms.get("ai_requests_per_day")
-    return min(n, MAX_REQUESTS) if isinstance(n, int) and not isinstance(n, bool) and n > 0 else DEFAULT_REQUESTS
+    return min(n, MAX_ASKED_REQUESTS) if isinstance(n, int) and not isinstance(n, bool) and n > 0 else DEFAULT_REQUESTS
 
 
 def permission_list(manifest: dict) -> dict:
