@@ -430,5 +430,5 @@ NOT_CAUGHT = {
 def test_these_are_known_not_to_be_caught_and_are_documented(tmp_path, name):
     assert scan_code(tmp_path, NOT_CAUGHT[name]).ok
     assert name.replace("_", " ") or True
-    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
-    assert "What the scanner cannot catch" in readme
+    page = (Path(__file__).resolve().parents[1] / "docs/scanner.md").read_text()
+    assert "What the scanner cannot catch" in page
