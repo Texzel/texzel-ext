@@ -6,6 +6,13 @@ An extension adds one capability to a Texzel server, for example "send each conf
 
 texzel-ext writes a working extension project for you and checks your code against its manifest. You test the handlers on a fake network, and it then builds the signed package. If you write extensions for Texzel, or want to see what one may do before you install it, this is the tool.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/handler-dark.png">
+    <img src="docs/img/handler-light.png" alt="A Python handler that creates a to-do item for a confirmed task, the permissions in the manifest, and below them the Texzel screen that shows the same permissions to the owner: Demo, Safe, read your tasks, add and change your tasks, connect to api.example.com" width="90%">
+  </picture>
+</p>
+
 ## Highlights
 
 * `texzel ext new` writes a project (manifest, code, tests, licence, release workflows) that passes `texzel ext validate`, `test` and `package` before you change anything. This holds for every project type `new` makes (see [What `new` makes](#what-new-makes)). The `kind` field is explained under [Three kinds](#three-kinds).
