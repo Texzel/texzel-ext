@@ -58,4 +58,4 @@ If you add a dependency, add it to `CREDITS.md` with its licence. It must work w
 
 ## Security
 
-Do not open a public issue for a security problem. Write to security@texzel.com.
+Do not open a public issue for a security problem. The [security page](https://github.com/Texzel/.github/blob/main/SECURITY.md) says how to report it.
