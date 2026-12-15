@@ -127,8 +127,8 @@ def level(manifest: dict) -> str:
 
 
 def powerful(manifest: dict) -> list[str]:
-    """The powerful features that put a version behind the risk screen when it is not Verified: hooks, the System tier,
-    every Extreme permission, and the device camera and microphone. Sorted, without repeats. Empty: no risk screen for the version."""
+    """The powerful features that a version that is not Verified may not get for free: hooks, the System tier,
+    every Extreme permission, and the device camera and microphone. Sorted, without repeats. The server installs hooks off for such a version."""
     found = {perm for perm, lv in rows(manifest) if lv == "extreme" or perm in ("hooks", "tier:system", "device:camera", "device:mic")}
     return sorted(found)
 

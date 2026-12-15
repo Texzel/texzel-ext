@@ -23,7 +23,7 @@ A signature shows only that the holder of a key signed the package. The server d
 
 A repo is refused with a `RepoError` (each has `.code` and `.problems`) when: its signature is not valid by the key in the file or the pinned key (`RepoSignatureError`); the key is not the pinned one (`RepoKeyChanged`, with `old_fingerprint` and `new_fingerprint`, so the server can ask the owner; pass the new key as `pinned_key` once the owner typed its fingerprint); the version is lower than the cached one (`RepoWentBack`) or the same with other bytes (`RepoChanged`); the list has expired (`RepoExpired`, unless `allow_expired=True`) or `expires` is more than 90 days after `generated` (`RepoTooLong`); the format, the lists or an extension entry are wrong (`RepoFormatError`); or the address cannot be read (`RepoFetchError`). A repo with no `expires` is valid, and `state` is `no_expiry` with the notice "This repo does not prove its list is current." A community repo's `revoked` list applies only to versions installed from that repo.
 
-`index.check_version(doc, entry, manifest, official=True)`: the default keeps the official rules, where hooks, `tier: system` and `credentials.direct` need a Verified version. With `official=False` (a community repo or a file) they are allowed, and the server shows the owner a risk screen first. `risk.powerful(manifest)` lists the features that put a version behind that screen (hooks, the System tier, every Extreme permission, the device camera and microphone).
+`index.check_version(doc, entry, manifest, official=True)`: the default keeps the official rules, where hooks, `tier: system` and `credentials.direct` need a Verified version. With `official=False` (a community repo or a file) they pass this check. The server still installs a version that is not Verified with its hooks off, and it refuses raw tokens. For the System tier it adds one more line to the permission screen. `risk.powerful(manifest)` lists the powerful features (hooks, the System tier, every Extreme permission, the device camera and microphone).
 
 **Per host `sends`.** An item of `permissions.network` is a host name, or an object with the data the author says goes there:
 
@@ -50,8 +50,6 @@ permissions:
 | `background` and `network_any` | **It can send data at any time, to servers it chooses, with no action from you.** |
 | `credentials.direct` and `network_any` | **It can use your sign in at {service} from any server on the internet.** |
 | A before hook with `fields` and an outside host | **It can change your data and report it to {host}.** |
-
-`texzel ext push FILE --server URL --token TOKEN` sends a built package (and its `.minisig` when it sits next to it, or `--signature FILE`) to `POST /api/v1/extensions/{id}/incoming` on the server. It scans the package first, and does not send what the server would refuse. The token needs the `extensions:push` scope that the owner makes on the extension's page. A push only puts the file in the extension's incoming slot. Nothing is installed or changed until the owner looks at it on the server and presses Update.
 
 ## The extension index
 

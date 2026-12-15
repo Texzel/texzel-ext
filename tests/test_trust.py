@@ -1,14 +1,11 @@
-"""WP-EXT3: per host `sends`, risky combinations, the `official` flag, and `texzel ext push`."""
+"""WP-EXT3: per host `sends`, risky combinations and the `official` flag."""
 
 from __future__ import annotations
 
-import json
-
-import httpx
 import pytest
 
-from conftest import MANIFEST, build_and_sign, make_key, make_project
-from texzel_ext import cli, index as indexlib, manifest as mf, package, risk
+from conftest import MANIFEST
+from texzel_ext import index as indexlib, manifest as mf, risk
 from texzel_ext.ext import Extension
 from texzel_ext.testing import Harness
 
@@ -163,71 +160,3 @@ def test_official_false_keeps_the_other_rules():
     entry["versions"][0]["risk"] = "safe"
     codes = {p.code for p in indexlib.check_version(entry, entry["versions"][0], man, official=False)}
     assert "risk_mismatch" in codes
-
-
-# ---------------------------------------------------------------- texzel ext push
-
-
-class Sent:
-    def __init__(self, status=200, text="{}"):
-        self.calls, self.status, self.text = [], status, text
-
-    def post(self, url, **kw):
-        self.calls.append((url, kw))
-        return httpx.Response(self.status, text=self.text, request=httpx.Request("POST", url))
-
-
-@pytest.fixture
-def built(tmp_path):
-    root = make_project(tmp_path, "")
-    key = make_key(tmp_path / "keys", "ext")
-    tzx, sig, _ = build_and_sign(root, key, tmp_path / "dist")
-    return tzx, sig
-
-
-def test_push_sends_the_package_and_its_signature_to_the_incoming_slot(built, monkeypatch, capsys):
-    tzx, sig = built
-    sent = Sent()
-    monkeypatch.setattr(httpx, "post", sent.post)
-    assert cli.main(["ext", "push", str(tzx), "--server", "https://tz.example/", "--token", "tzx_push"]) == 0
-    url, kw = sent.calls[0]
-    assert url == "https://tz.example/api/v1/extensions/io.github.test.demo/incoming"
-    assert kw["headers"] == {"authorization": "Bearer tzx_push"}
-    assert kw["files"]["package"] == (tzx.name, tzx.read_bytes()) and kw["files"]["signature"] == (sig.name, sig.read_bytes())
-    out = capsys.readouterr().out
-    assert "Nothing is installed yet" in out and "presses Update" in out and "auto" not in out.lower()
-
-
-def test_push_without_a_signature_file_says_so(built, monkeypatch, capsys):
-    tzx, sig = built
-    sig.unlink()
-    sent = Sent()
-    monkeypatch.setattr(httpx, "post", sent.post)
-    assert cli.main(["ext", "push", str(tzx), "--server", "https://tz.example", "--json"]) == 0
-    assert "signature" not in sent.calls[0][1]["files"]
-    assert json.loads(capsys.readouterr().out) == {"ok": True, "id": "io.github.test.demo", "version": "1.0.0", "signed": False}
-
-
-def test_push_reports_a_refused_token_and_a_failed_request(built, monkeypatch, capsys):
-    tzx, _ = built
-    monkeypatch.setattr(httpx, "post", Sent(403, "no").post)
-    assert cli.main(["ext", "push", str(tzx), "--server", "https://tz.example"]) == 4
-    assert "extensions:push" in capsys.readouterr().out
-    monkeypatch.setattr(httpx, "post", Sent(404, "no such extension").post)
-    assert cli.main(["ext", "push", str(tzx), "--server", "https://tz.example", "--json"]) == 1
-    assert json.loads(capsys.readouterr().out)["errors"][0]["code"] == "push_failed"
-
-    def boom(url, **kw):
-        raise httpx.ConnectError("down")
-    monkeypatch.setattr(httpx, "post", boom)
-    assert cli.main(["ext", "push", str(tzx), "--server", "https://tz.example"]) == 3
-
-
-def test_push_refuses_a_package_that_the_server_would_refuse(tmp_path, monkeypatch, capsys):
-    root = make_project(tmp_path, "def f(s):\n    exec(s)\n")
-    tzx, _ = package.build(root, tmp_path / "dist")
-    sent = Sent()
-    monkeypatch.setattr(httpx, "post", sent.post)
-    assert cli.main(["ext", "push", str(tzx), "--server", "https://tz.example"]) == 1
-    assert sent.calls == [] and "Texzel cannot check it" in capsys.readouterr().out
-    assert cli.main(["ext", "push", str(tmp_path / "nothing.tzx"), "--server", "https://tz.example"]) == 1

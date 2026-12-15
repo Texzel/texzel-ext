@@ -4,6 +4,24 @@ This project follows semantic versioning. A `0.x` version may still break betwee
 
 A new event type or a new optional manifest field is a minor change. A removed name in `texzel_ext.__all__`, a removed command or a manifest field that becomes required is a major change.
 
+## 0.8.1 (14/12/2026)
+
+Fixes only. It needs no newer Texzel server than 0.8.0.
+
+* Removed: `texzel ext dev --server`, `--token` and `--url`. The command read them and did nothing with them. `dev` always runs against its own fake server. A script that passes one of them now gets exit code 2.
+* Removed: `texzel ext fire --v`. The command ignored it. A sample event is always version 1.
+* Removed: `texzel ext verify --index`. The command ignored it and checked the signature with your own key, so it could print OK for a package that another key signed. The option is now an error, and `verify` never uses a key that you did not name. Use `--pub FILE` to name the key.
+* Removed: `texzel ext push`. It posted to `/api/v1/extensions/{id}/incoming` and asked for a token with the scope `extensions:push`. The Texzel server has no such route and no such scope, so the command could not work. To send a package to a server, use `texzel ext install`.
+* Fixed: `texzel ext logs --follow` now works. It prints the lines that are there, then each new line, until you press Ctrl+C. With `--json` it prints one JSON object for each line.
+* Fixed: `texzel ext dev` in a remote or no code project stopped with `KeyError: 'entry'`. It now says "texzel ext dev works for code extensions only." and exits with code 1.
+* Fixed: `texzel ext schema workflow` printed `{}` when the Texzel server package was installed. It now prints the schema of the server (`wfschema.workflow()`).
+* Fixed: `texzel ext new --events task.completed` made a project that failed `validate`, because the starter code always handled `recording.processed`. The starter code now has one handler for each event that you name (also a pattern such as `recording.*`), and its test fires each one.
+* Fixed: `h.api` takes a path. `h.api.get("/api/v1/recordings/rec_1")` works, and a full address still works. The error for a request that has no answer said `h.http` when the request was for `h.api`. It now names the right one.
+* Fixed: the `hook_level` and `tier_level` warnings of `validate` promised that the owner sees a risk screen. The server does not have one. A server installs a version that is not Verified with its hooks off, and only a Verified version runs hooks. For `tier: system` the server installs as usual and adds one more line to the permission screen. The texts in `index.check_version`, `repo.verify_entry` and `risk.powerful`, and the pages `repos.md` and `limits.md`, say the same now.
+* Fixed: the sample events hold what the server sends. The `call-with-priya` samples of `recording.processed` (`kind`, `tags`) and `task.confirmed` (`due`, `owner`, `confirmed`, `ai_generated`) had fields that the server never sends. The `memo-tamil` samples of 12 `instruction.*` events had `language` or `text` on events that do not carry them. A new test checks every sample against the schema of its event.
+* Fixed: the name in the sample of `person.alias_proposed` is now `sam`.
+* Fixed: `uv pip install` of texzel-ext next to texzel-proto failed with "conflicting URLs". The path source of texzel-proto in `[tool.uv.sources]` is now for the `dev` dependency group only. This repository's own `uv sync` and `uv run` still use `vendor/texzel-proto`, and a built wheel is the same as before.
+
 ## 0.8.0 (14/12/2026)
 
 Needs a Texzel server that lets the owner pick the speech model in Settings.

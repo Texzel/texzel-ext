@@ -241,7 +241,7 @@ def validate(manifest: dict, *, root: Path | None = None) -> list[Problem]:
                     out.append(Problem("contents_file", f"/contents/{group}/{j}", f"{rel} is not in the project.", f"Add the file, or remove it from contents.{group}."))
     out.extend(_contract_problems(manifest, root, kind))
     if manifest.get("hooks"):
-        out.append(Problem("hook_level", "/hooks", "The official repo lists hooks only in Verified versions. From another repo or a file, the owner sees a risk screen first.", "Ask for a Verified review to publish in the official repo, or remove hooks.", "warning"))
+        out.append(Problem("hook_level", "/hooks", "The official repo lists hooks only in Verified versions. From another repo or a file, the server installs the extension with its hooks off, and only a Verified version runs hooks.", "Ask for a Verified review to publish in the official repo, or remove hooks.", "warning"))
     for path, message, fix in eventscope.warnings(manifest):
         out.append(Problem("event_scope", path, message, fix, "warning"))
     for code, path, message, fix in schedules.problems(manifest):
@@ -399,7 +399,7 @@ def _contract_problems(manifest: dict, root: Path | None, kind) -> list[Problem]
             out.append(Problem("device_action_unknown", f"{base}/action", f"{a.get('action')} is not in actions.", "Name an action that the manifest declares."))
         out += _ref_problems(f"{base}/requires", a.get("requires"))
     if tier == "system":
-        out.append(Problem("tier_level", "/tier", "The official repo lists System Extensions only in Verified versions. From another repo or a file, the owner sees a risk screen first.", "Ask for a Verified review to publish in the official repo.", "warning"))
+        out.append(Problem("tier_level", "/tier", "The official repo lists System Extensions only in Verified versions. From another repo or a file, the server installs it as it does any extension, and the owner sees one more line on the permission screen.", "Ask for a Verified review to publish in the official repo.", "warning"))
     return out
 
 

@@ -9,7 +9,7 @@ from .models import CalendarEntry, CalendarEvent, Decision, Health, Item, Items,
 from .schedules import More
 from .webhooks import Webhook
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 __all__ = [
     "CalendarEntry", "CalendarEvent", "CalendarSource", "Changed", "Decision", "Extension", "Health", "Item", "Items", "More", "NeedsSignIn", "Option",
     "RateLimited", "Refused", "StateFull", "TaskConnector", "TryAgain", "Webhook",

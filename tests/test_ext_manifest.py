@@ -137,6 +137,18 @@ def test_hooks_give_a_warning_not_an_error():
     assert mf.report(ps)["ok"] is True
 
 
+def test_the_hook_warning_says_what_the_server_does_and_promises_no_risk_screen():
+    (p,) = [p for p in mf.validate(m(hooks=[{"point": "export.before"}])) if p.code == "hook_level"]
+    assert "risk screen" not in p.message
+    assert "installs the extension with its hooks off" in p.message and "only a Verified version runs hooks" in p.message
+
+
+def test_the_system_tier_warning_says_what_the_server_does_and_promises_no_risk_screen():
+    (p,) = [p for p in mf.validate(m(tier="system")) if p.code == "tier_level"]
+    assert "risk screen" not in p.message
+    assert "installs it" in p.message and "one more line on the permission screen" in p.message
+
+
 def test_schema_one_stays_valid():
     assert codes(json.loads(json.dumps(BASE))) == []
     assert mf.schema()["properties"]["schema"]["const"] == 1

@@ -1,6 +1,6 @@
 [project]
 name = "texzel-ext"
-version = "0.8.0"
+version = "0.8.1"
 description = "The Texzel Extension SDK: build, test, sign and publish extensions for a Texzel server"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -29,11 +29,16 @@ dependencies = [
     "tuf>=7.0.1",
 ]
 
+[dependency-groups]
+dev = ["texzel-proto"]
+
 [tool.uv.sources]
 # Private until texzel-proto is public: a vendored copy of the tag (vendor/texzel-proto/VENDOR.toml). tools/vendor_check.py keeps it exact.
 # A path source needs no network and no access to the private Gitea, so `uv lock`, `uv run`, `uv build` and the Docker build of a consumer work offline.
-# Once texzel-proto is on PyPI, delete this table and the vendor folder.
-texzel-proto = { path = "vendor/texzel-proto" }
+# The source is for the dev group only (uv uses that group in this repo by default). A source for the whole project would make `uv pip install` of texzel-ext
+# next to another texzel-proto fail with "conflicting URLs".
+# Once texzel-proto is on PyPI, delete this table, the dev group and the vendor folder.
+texzel-proto = { path = "vendor/texzel-proto", group = "dev" }
 
 [project.scripts]
 texzel = "texzel_ext.cli:main"

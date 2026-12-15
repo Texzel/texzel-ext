@@ -41,7 +41,7 @@ def check_version(doc: dict, entry: dict, manifest: dict, *, official: bool = Tr
     """The checks that the CI and the server run for one version against the manifest in its package (P4, P12).
 
     `official=True` (the default, for the official repo and its CI): hooks, `tier: system` and `credentials.direct` need a Verified version.
-    `official=False` (a community repo or a file): they are allowed, and the server shows the owner a risk screen first."""
+    `official=False` (a community repo or a file): they are allowed. The server installs a version that is not Verified with its hooks off."""
     out: list[mf.Problem] = []
     lv = risk.level(manifest)
     if entry.get("risk") != lv:

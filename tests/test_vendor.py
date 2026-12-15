@@ -114,6 +114,15 @@ def test_the_vendored_trees_of_this_repo_match_their_vendor_files():
     assert vc.main(["--root", str(TOOL.parents[1])]) == 0
 
 
+def test_the_path_source_of_texzel_proto_is_for_the_dev_group_only():
+    """A source for the whole project makes `uv pip install` of texzel-ext next to another texzel-proto fail with "conflicting URLs" (0.8.1)."""
+    import tomllib
+    data = tomllib.loads((TOOL.parents[1] / "pyproject.toml").read_text())
+    assert data["tool"]["uv"]["sources"]["texzel-proto"]["group"] == "dev"
+    assert data["dependency-groups"]["dev"] == ["texzel-proto"]
+    assert "texzel-proto>=1.0.1,<2" in data["project"]["dependencies"]
+
+
 def test_rehash_prints_the_tree_hash(tmp_path, upstream, capsys):
     folder = vendor(tmp_path, upstream)
     assert vc.main(["--rehash", str(folder)]) == 0

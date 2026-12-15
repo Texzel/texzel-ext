@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
+
+from . import fixtures
 
 LICENSE_NOTE = "Apache License 2.0. The full text is at https://www.apache.org/licenses/LICENSE-2.0.txt\n"
 
@@ -114,25 +117,30 @@ from texzel_ext import Extension, Health
 ext = Extension()
 
 
-@ext.on("recording.processed")
-def on_processed(ctx, event) -> None:
-    ctx.log.info(f"Saw {event.payload.get('title', 'a recording')}.")
-
-
-@ext.test
+@@HANDLERS@@@ext.test
 def check(ctx) -> Health:
     return Health.ok()
+'''
+
+HANDLER = '''@ext.on("@@EVENT@@")
+def @@FUNCTION@@(ctx, event) -> None:
+    ctx.log.info(f"Saw {event.payload.get('title') or event.type}.")
+
+
 '''
 
 TEST_PLAIN = '''from texzel_ext.testing import Harness
 
 from @@PKG@@ import ext
 
+EVENTS = @@SAMPLES@@
 
-def test_the_handler_runs_and_a_second_delivery_changes_nothing():
+
+def test_each_handler_runs_and_a_second_delivery_changes_nothing():
     h = Harness(ext)
-    first, second = h.fire_twice("recording.processed")
-    assert first.ok and second.ok
+    for event_type in EVENTS:
+        first, second = h.fire_twice(event_type)
+        assert first.ok and second.ok, event_type
 
 
 def test_the_test_button_is_ok():
@@ -417,9 +425,12 @@ def files(name: str, kind: str = "code", connector: str | None = None, ext_id: s
     data = "[]" if events else "[recordings:read]"  # the starter reads the title of a recording
     events = events or ["recording.processed"]
     events_yaml = "events:\n" + "".join(f"  {e}: 1\n" for e in events).rstrip("\n")
+    handlers = "".join(HANDLER.replace("@@EVENT@@", e).replace("@@FUNCTION@@", "on_" + slug(e.replace("*", "any")).replace("-", "_")) for e in events)
+    samples = json.dumps([next((t for t in fixtures.types() if t.startswith(e[:-1])), e) if e.endswith(".*") else e for e in events])  # a type with a sample, for a pattern such as recording.*
 
     def fill(t: str) -> str:
-        return t.replace("@@ID@@", ext_id).replace("@@PKG@@", pkg).replace("@@TITLE@@", title).replace("@@EVENTS@@", events_yaml).replace("@@DATA@@", data)
+        return (t.replace("@@ID@@", ext_id).replace("@@PKG@@", pkg).replace("@@TITLE@@", title).replace("@@EVENTS@@", events_yaml).replace("@@DATA@@", data)
+                .replace("@@HANDLERS@@", handlers).replace("@@SAMPLES@@", samples))
 
     out = {"AGENTS.md": AGENTS, ".claude/skills/texzel-extension/SKILL.md": SKILL, "LICENSE": LICENSE_NOTE, ".gitignore": "dist/\n__pycache__/\n.venv/\n",
            ".github/workflows/release.yml": RELEASE_WORKFLOW, ".gitea/workflows/release.yml": RELEASE_WORKFLOW}

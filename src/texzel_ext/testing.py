@@ -34,6 +34,7 @@ from .signing import signed_request, test_keypair  # noqa: F401 - re-exported: t
 
 __all__ = ["FakeDeviceService", "FakeOAuthService", "FakeSender", "Harness", "Outcome", "ScheduleOutcome", "Signed", "SyncRig", "WebhookOutcome", "fixtures", "signed_request", "test_keypair", "UnexpectedRequest", "BlockedHost", "SchemaError"]
 __test__ = False  # this module has no tests for pytest to collect
+API_BASE = "https://texzel.test"  # the address of the fake Texzel server for ctx.api
 
 
 @dataclass
@@ -116,12 +117,13 @@ class _Route:
 class _Fake:
     """A table of fake answers: `get`, `post`, `put`, `patch` and `delete` make a route, and `respond` says what it gives."""
 
-    def __init__(self) -> None:
+    def __init__(self, name: str, base: str = "") -> None:
+        self.name, self.base = name, base  # `base` is what a path starts with: the fake server's address, for h.api
         self.routes: list[_Route] = []
         self.calls: list[Call] = []
 
     def _route(self, method: str, url: str) -> _Route:
-        r = _Route(self, method, url)
+        r = _Route(self, method, self.base + url if self.base and url.startswith("/") else url)
         self.routes.append(r)
         return r
 
@@ -155,7 +157,7 @@ class _Fake:
                 continue
             ans = r.answers[0] if len(r.answers) == 1 else r.answers.pop(0)
             return ans
-        raise UnexpectedRequest(f"No answer was set for {request.method} {full}. Add h.http.{request.method.lower()}({full!r}).respond(...).")
+        raise UnexpectedRequest(f"No answer was set for {request.method} {full}. Add h.{self.name}.{request.method.lower()}({full.removeprefix(self.base)!r}).respond(...).")
 
 
 class Harness:
@@ -170,7 +172,7 @@ class Harness:
         self.secrets = secrets
         self.connection = SimpleNamespace(**(connection or {"id": "default", "name": self.manifest.get("name", "")}))
         self.now = now
-        self.http, self.api = _Fake(), _Fake()
+        self.http, self.api = _Fake("http"), _Fake("api", API_BASE)
         self.notices: list[tuple[str, str]] = []  # the notices of each handler that succeeded
         self.vault_files: dict[str, str] = {}  # the vault folder of the fake API: path to text. `vault_set = False` makes the API answer 409
         self.vault_set = True
@@ -255,7 +257,7 @@ class Harness:
             fake.calls.append(Call(request.method, str(request.url), {k.lower(): v for k, v in request.headers.items()}, request.content))
             return fake.match(request)
 
-        return httpx.Client(transport=httpx.MockTransport(handler), base_url="https://texzel.test" if kind == "api" else "")
+        return httpx.Client(transport=httpx.MockTransport(handler), base_url=API_BASE if kind == "api" else "")
 
     def _vault_answer(self, request: httpx.Request) -> httpx.Response:
         """The vault routes of the server, on `self.vault_files`: the same path rules, 5 MB limit and answers (409 when no vault folder is set)."""

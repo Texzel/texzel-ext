@@ -327,7 +327,7 @@ def parse(raw: bytes, signature_text: str, *, pinned_key: str | list[str] | None
 def verify_entry(doc: dict, entry: dict, data: bytes, signature_text: str, *, official: bool = False, texzel_public: str | list[str] | None = None) -> list[mf.Problem]:
     """The checks at install or update of one version of a listed extension (step 5 of the server list): SHA-256, the signature of the extension key, the manifest,
     the permission list and level against the entry, `index.check_version(official=...)`, and the scan (undeclared access, code that cannot be read).
-    `official=False` (a community repo): the level must be `community`, and hooks, the System tier and raw tokens are allowed (the server shows a risk screen).
+    `official=False` (a community repo): the level must be `community`, and hooks, the System tier and raw tokens pass this check (the server still installs hooks off, and refuses raw tokens, for a version that is not Verified).
     `official=True`: Verified versions are signed by `texzel_public` and the rules of the official index apply. Returns the problems found (empty: fine)."""
     tag = f"{doc.get('id')} {entry.get('version')}"
     if not official and entry.get("level") != "community":

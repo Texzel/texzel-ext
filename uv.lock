@@ -515,7 +515,7 @@ wheels = [
 
 [[package]]
 name = "texzel-ext"
-version = "0.8.0"
+version = "0.8.1"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -533,6 +533,11 @@ dependencies = [
     { name = "tzdata" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "texzel-proto" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15,<5" },
@@ -545,10 +550,13 @@ requires-dist = [
     { name = "pytest", specifier = ">=8.3" },
     { name = "python-dateutil", specifier = ">=4.0,<5" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "texzel-proto", directory = "vendor/texzel-proto" },
+    { name = "texzel-proto", specifier = ">=1.0.1,<2" },
     { name = "tuf", specifier = ">=7.0.1" },
     { name = "tzdata", specifier = ">=2026.6" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "texzel-proto", directory = "vendor/texzel-proto" }]
 
 [[package]]
 name = "texzel-proto"

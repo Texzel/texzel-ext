@@ -7,17 +7,16 @@ The command is `texzel ext <command>`. Every command takes `--json` (print one J
 | `new NAME` | Make a project. Options: `--kind`, `--connector`, `--id`, `--events`, `--dir`. |
 | `validate` | Check the manifest, then the code. Exit 0 when clean, 1 when there are errors, 3 when there is no manifest. |
 | `test` | Validate, run `pytest` on `tests/`, check that the `sample` of every action fits its `output` schema and every declared event has a sample event, and run the extension once per declared event with the network closed. An action is a named operation that the manifest declares under `actions`, with an `inputs` schema, an `output` schema and a `sample` (an example answer). |
-| `dev` | Run your extension on your computer against a fake Texzel server on 127.0.0.1. Options: `--setting K=V`, `--secret K=V`, `--route HOST=URL`, `--port`. See [Trying an extension with dev](first-extension.md#trying-an-extension-with-dev). |
-| `fire TYPE`, `call WHAT`, `logs` | With `dev` running: send it a sample event, call one handler (`test`, `list_items`, `options NAME` or `action NAME`), and print the lines your code logged. |
+| `dev` | Run your extension on your computer against a fake Texzel server on 127.0.0.1. It works for code extensions only. Options: `--setting K=V`, `--secret K=V`, `--route HOST=URL`, `--port`. See [Trying an extension with dev](first-extension.md#trying-an-extension-with-dev). |
+| `fire TYPE`, `call WHAT`, `logs` | With `dev` running: send it a sample event, call one handler (`test`, `list_items`, `options NAME` or `action NAME`), and print the lines your code logged. `logs --follow` keeps printing new lines until you press Ctrl+C. |
 | `events [TYPE]` | List the 243 event types and their samples. With a type: print a sample, or the schema (`--schema`), or the sample names (`--fixtures`). |
-| `schema NAME` | Print `manifest`, `events` or `index`, the JSON Schemas that ship in the package. |
+| `schema NAME` | Print `manifest`, `events` or `index`, the JSON Schemas that ship in the package. `workflow` prints the schema of a workflow when the Texzel server package is in the same environment. |
 | `package` | Build `dist/<id>-<version>.tzx`. Options: `--out`, `--skip-tests`, `--wheels LIB ...`. With `--wheels`, the libraries and their dependencies are downloaded for Python 3.12 and 3.13 on both machine types. The command prints the full list, leaves out what the SDK supplies, and stops for a library with compiled code. |
 | `keygen`, `sign FILE`, `verify FILE` | Make a key pair, write `FILE.minisig`, check a signature and the `SHA256SUMS` file. |
 | `publish --artifact-url URL` | Build your file for the public extension index. `--dry-run` prints it. With `--index GIT_ADDRESS` it clones the index, adds the file on a new branch and pushes the branch. See [The extension index](repos.md#the-extension-index). |
 | `index-check` | Run the checks of the index CI on a checkout of the index. |
 | `install SOURCE` | Send a package (a file or an https address) to a server with `--server` (the server's https address, such as `https://texzel.example.net`) and `--token`. The token must be a full access API token of that server. The server's quickstart says to make it under Settings > Security. The owner then confirms the install in the server's settings. |
 | `scan` | Read the code and say what it uses, without running it. `--package FILE.tzx` scans a package. See [What the scanner reads](scanner.md#what-the-scanner-reads). |
-| `push FILE` | Send a built package to the incoming slot of its extension on a server (`--server`, `--token`, `--signature`). The owner presses Update there. See [Repos, format 1](repos.md#repos-format-1). |
 | `egress` | Show what each installed extension may reach now. Needs `--server`, and an API token with the `boundary:read` scope (a scope of the server's API token, not one for `permissions.data`). This SDK does not make tokens. |
 | `mcp` | Start a development MCP server (the protocol coding assistants use for tools) on standard input and output. See [Using mcp with a coding assistant](#using-mcp-with-a-coding-assistant). |
 

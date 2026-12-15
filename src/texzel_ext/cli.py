@@ -12,6 +12,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from . import __version__, codecheck, eventscope, fixtures, index as indexlib, manifest as mf, package, pypi, risk, scan as scanlib, signing, template
@@ -188,6 +189,10 @@ def _kv(items) -> dict:
 
 def cmd_dev(args) -> int:
     from .devserver import Dev
+    if mf.load(_root(args)).get("kind") != "code":
+        msg = "texzel ext dev works for code extensions only."
+        out(args, {"ok": False, "errors": [{"code": "dev_kind", "path": "/kind", "message": msg, "fix": "Use texzel ext test for this project."}]}, msg)
+        return 1
     d = Dev(_root(args), settings=_kv(args.setting), secrets=_kv(args.secret), routes_=_kv(args.route), port=args.port or 0)
     d.start()
     d.run_forever()
@@ -232,11 +237,27 @@ def cmd_call(args) -> int:
     return 0 if code < 300 else 1
 
 
+def _log_lines(f: Path, start: int) -> tuple[list[dict], int]:
+    """The lines of ctx.log after byte `start`, and where the file ends now. A line that is not finished waits for its end."""
+    data = f.read_bytes()[start:] if f.is_file() else b""
+    end = data.rfind(b"\n") + 1
+    return [json.loads(x) for x in data[:end].decode().splitlines()], start + end
+
+
 def cmd_logs(args) -> int:
     f = _root(args) / ".texzel-dev" / "logs.jsonl"
-    lines = [json.loads(x) for x in f.read_text().splitlines()] if f.is_file() else []
-    out(args, {"ok": True, "lines": lines}, "\n".join(f"{x['level']} {x['text']}" for x in lines))
-    return 0
+    lines, end = _log_lines(f, 0)
+    if not args.follow:
+        out(args, {"ok": True, "lines": lines}, "\n".join(f"{x['level']} {x['text']}" for x in lines))
+        return 0
+    try:  # with --follow, one line each (one JSON object each with --json), until Ctrl+C
+        while True:
+            for x in lines:
+                print(json.dumps(x, ensure_ascii=False) if args.json else f"{x['level']} {x['text']}", flush=True)
+            time.sleep(0.5)
+            lines, end = _log_lines(f, end)
+    except KeyboardInterrupt:
+        return 0
 
 
 # ---------------------------------------------------------------- events, schema
@@ -263,8 +284,8 @@ def cmd_schema(args) -> int:
     files = {"manifest": "manifest.schema.json", "events": "events.schema.json", "index": "index.schema.json"}
     if args.name == "workflow":
         try:
-            from texzel_server import wfschema  # noqa: F401
-            print(json.dumps(wfschema.SCHEMA if hasattr(wfschema, "SCHEMA") else {}))
+            from texzel_server import wfschema
+            print(json.dumps(wfschema.workflow()))
             return 0
         except ImportError:
             print("The workflow schema comes with the Texzel server: GET /api/v1/schema/workflow.json.", file=sys.stderr)
@@ -388,42 +409,6 @@ def cmd_install(args) -> int:
     return 0
 
 
-def cmd_push(args) -> int:
-    """Send a built package to a server's incoming slot for its extension. It only stages the file: the owner looks at it and presses Update on the server."""
-    import httpx
-    token = args.token or os.environ.get("TEXZEL_TOKEN", "")
-    f = Path(args.file)
-    try:
-        data = f.read_bytes()
-        man, files = package.read(data)
-    except (OSError, package.PackageError) as e:
-        out(args, {"ok": False, "errors": [{"code": "package_invalid", "message": str(e)}]}, f"E {e}")
-        return 1
-    res = scanlib.scan(files, man)  # the server refuses what the scanner refuses, so say it here first
-    if not res.ok:
-        errors = [p for p in res.problems(notes=False)]
-        out(args, {"ok": False, "errors": [p.to_dict() for p in errors]}, "\n".join(f"E {p.code} {p.path}  {p.message} {p.fix}" for p in errors))
-        return 1
-    sig = Path(args.signature) if args.signature else Path(str(f) + ".minisig")
-    upload = {"package": (f.name, data)}
-    if sig.is_file():
-        upload["signature"] = (sig.name, sig.read_bytes())
-    try:
-        r = httpx.post(args.server.rstrip("/") + f"/api/v1/extensions/{man['id']}/incoming", headers={"authorization": f"Bearer {token}"}, files=upload, timeout=60)
-    except (OSError, httpx.HTTPError) as e:
-        out(args, {"ok": False, "errors": [{"code": "unreachable", "message": str(e)}]}, f"Could not reach the server: {e}")
-        return 3
-    if r.status_code in (401, 403):
-        out(args, {"ok": False, "errors": [{"code": "refused", "message": r.text[:300]}]}, "The server refused the token. It needs the extensions:push scope, which the owner makes on the extension's page.")
-        return 4
-    if r.status_code >= 400:
-        out(args, {"ok": False, "errors": [{"code": "push_failed", "message": r.text[:300]}]}, f"E {r.text[:300]}")
-        return 1
-    out(args, {"ok": True, "id": man["id"], "version": man["version"], "signed": "signature" in upload}, f"Sent {man['id']} {man['version']}{'' if 'signature' in upload else ' (no signature file)'}. "
-        f"Nothing is installed yet: the owner opens the extension on {args.server} and presses Update.")
-    return 0
-
-
 def cmd_egress(args) -> int:
     """What each extension on a server may reach now (the effective egress policy). Reads GET /api/v1/data-boundary/extensions, which needs a token with boundary:read."""
     import httpx
@@ -541,14 +526,10 @@ def build_parser() -> argparse.ArgumentParser:
     for o in ("--setting", "--secret", "--route"):
         p.add_argument(o, action="append")
     p.add_argument("--port", type=int)
-    p.add_argument("--server")
-    p.add_argument("--token")
-    p.add_argument("--url")
     p = add("fire", cmd_fire, "send one sample event to texzel ext dev")
     p.add_argument("type")
     p.add_argument("--fixture")
     p.add_argument("--payload")
-    p.add_argument("--v", type=int, default=1)
     p.add_argument("--twice", action="store_true")
     p = add("call", cmd_call, "call one handler of texzel ext dev")
     p.add_argument("what", choices=["test", "list_items", "options", "action"])
@@ -574,7 +555,6 @@ def build_parser() -> argparse.ArgumentParser:
     p = add("verify", cmd_verify, "check a package's signature and SHA256SUMS")
     p.add_argument("file")
     p.add_argument("--pub")
-    p.add_argument("--index", action="store_true")
     p = add("index-check", cmd_index_check, "run the index CI checks on a checkout of the index (--path)")
     p.add_argument("--artifacts", required=True, help="the folder with the packages and their .minisig files")
     p.add_argument("--account", required=True, help="the account of the pull request")
@@ -586,11 +566,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("source")
     p.add_argument("--server", required=True)
     p.add_argument("--token")
-    p = add("push", cmd_push, "send a built package to the incoming slot of its extension on a server (the owner presses Update)")
-    p.add_argument("file")
-    p.add_argument("--server", required=True)
-    p.add_argument("--token", help="a token with the extensions:push scope (or set TEXZEL_TOKEN)")
-    p.add_argument("--signature", help="the .minisig file (default: the file next to the package, when there is one)")
     p = add("egress", cmd_egress, "show what each extension on a server may reach now (its manifest and your data level)")
     p.add_argument("--server", required=True)
     p.add_argument("--token")
