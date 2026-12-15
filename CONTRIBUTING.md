@@ -10,21 +10,19 @@ Thank you for helping. This page tells you how to send a change.
 
 ## Sign the CLA
 
-Every contributor signs the Contributor Licence Agreement once (see [CLA.md](CLA.md)). You keep your copyright. The agreement lets the owner, Sajid Ahamed, offer your work under the open source licence and under other licences.
+Every contributor signs the Contributor Licence Agreement once (see [CLA.md](CLA.md)). You keep your copyright and the right to be named as the author. The agreement lets the owner, Sajid Ahamed, offer your work under the open source licence and under other licences.
 
 How to sign:
 
 1. Open a pull request.
-2. A bot named CLA Assistant adds a comment. It asks you to sign.
+2. The owner asks you to sign, in a comment.
 3. Reply with this sentence, in one line:
 
    `I have read the CLA Document and I hereby sign the CLA`
 
-4. The check turns green. It does not ask you again.
+4. The owner signs too, in a reply. The agreement starts when both have signed.
 
-If the check does not run, add a comment with the word `recheck`.
-
-**Status:** the CLA Assistant workflow is in `.github/workflows/cla.yml`. It is turned off for now. It turns on when the repository goes public. Until then the owner reviews each contribution by hand and asks for the signature by message.
+You sign only once.
 
 ## The licence of your change
 
