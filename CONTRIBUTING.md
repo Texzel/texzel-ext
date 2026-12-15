@@ -8,24 +8,10 @@ Thank you for helping. This page tells you how to send a change.
 2. For a big change, open an issue first and describe it. We can agree on the plan before you write code.
 3. Read the README for how to build and test this repository.
 
-## Sign the CLA
-
-Every contributor signs the Contributor Licence Agreement once (see [CLA.md](CLA.md)). You keep your copyright and the right to be named as the author. The agreement lets the owner, Sajid Ahamed, offer your work under the open source licence and under other licences.
-
-How to sign:
-
-1. Open a pull request.
-2. The owner asks you to sign, in a comment.
-3. Reply with this sentence, in one line:
-
-   `I have read the CLA Document and I hereby sign the CLA`
-
-4. The owner signs too, in a reply. The agreement starts when both have signed.
-
-You sign only once.
-
 ## The licence of your change
 
+* You do not sign an agreement. Your change comes under the Apache License 2.0, like the rest of this repository (section 5 of the licence).
+* You keep your copyright. Send only work that you are allowed to share.
 * Code you send here is licensed under Apache-2.0.
 * The name Texzel and the logo are not open licensed. See [TRADEMARKS.md](TRADEMARKS.md).
 

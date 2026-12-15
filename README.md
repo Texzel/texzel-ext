@@ -145,4 +145,4 @@ The Texzel server repository keeps the tests that need its documentation or a ru
 
 * Versioning follows semver. Until 1.0.0 a minor version may break, and each break names the server release that needs it. A new event type or optional manifest field is a minor change. A removed name in `__all__`, a removed command or a field that becomes required is a major change. See [CHANGELOG.md](CHANGELOG.md).
 * Licence: Apache-2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [CREDITS.md](CREDITS.md). The name Texzel is not open licensed ([TRADEMARKS.md](TRADEMARKS.md)).
-* Contributing: open an issue before a large change. Every change needs a test and a signed CLA ([CLA.md](CLA.md), [CONTRIBUTING.md](CONTRIBUTING.md)). Keep text plain: short sentences, no dashes as punctuation.
+* Contributing: open an issue before a large change. Every change needs a test ([CONTRIBUTING.md](CONTRIBUTING.md)). Keep text plain: short sentences, no dashes as punctuation.

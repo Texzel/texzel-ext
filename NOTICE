@@ -7,7 +7,7 @@ The sample events and the Tiny Todo example project use made up names and addres
 
 texzel-ext contains no code from Omi or from any earlier fork. It was written for Texzel.
 
-Contributions are accepted under the CLA (CLA.md). The name Texzel and the logo are not open licensed and follow TRADEMARKS.md. Do not use them to name a product or a fork.
+Contributions are accepted under the Apache License 2.0. The name Texzel and the logo are not open licensed and follow TRADEMARKS.md. Do not use them to name a product or a fork.
 
 Third party software that the SDK installs for extensions to use
 
